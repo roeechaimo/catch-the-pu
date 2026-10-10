@@ -1,1 +1,59 @@
 @import 'tailwindcss';
+
+@theme {
+  --animate-progress-indeterminate: gameflow-progress-indeterminate 1.6s ease-in-out infinite;
+  --animate-dog-walk: gameflow-dog-walk 2.4s cubic-bezier(0.4, 0, 0.6, 1) forwards;
+  --animate-fade-in: gameflow-fade-in 0.4s ease-out both;
+  --animate-pop-in: gameflow-pop-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  --animate-pulse-soft: gameflow-pulse-soft 1.8s ease-in-out infinite;
+
+  @keyframes gameflow-progress-indeterminate {
+    0% {
+      transform: translateX(-110%);
+    }
+    100% {
+      transform: translateX(410%);
+    }
+  }
+
+  @keyframes gameflow-dog-walk {
+    0% {
+      transform: translateX(120%) scaleX(var(--dog-face, 1));
+    }
+    100% {
+      transform: translateX(0) scaleX(var(--dog-face, 1));
+    }
+  }
+
+  @keyframes gameflow-fade-in {
+    0% {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes gameflow-pop-in {
+    0% {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes gameflow-pulse-soft {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.55;
+    }
+  }
+}
