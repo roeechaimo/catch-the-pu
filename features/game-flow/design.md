@@ -239,7 +239,7 @@ This table *is* the spec's §5.0 flow chart, rendered executable. Dead-end-freed
 1. `settleRound(outcome)` is a **guarded action**: it is a no-op if `round.status` is already `'settled'` or `round.outcome !== null`. First writer wins; the second dispatch is silently dropped (and logged in dev).
 2. All potential end-triggers (timer reaching 0 in `useCountdown`, completion-condition watcher in gameplay) dispatch through this single funnel — none of them navigate directly.
 3. Settlement additionally **stops the countdown interval** and flips `phase: 'roundEnd'`, making subsequent triggers structurally impossible.
-4. Tie-break policy (per spec Open Question Q-6, provisional): **success wins ties** — the player completed the objective in the allotted time. Flagged for product-owner confirmation; encoded in one guard function (`guards.ts`) so flipping the policy is a one-line change.
+4. Tie-break policy (resolved Q-6 / R-5.8): **success wins ties** — the player completed the objective in the allotted time. Encoded in one guard function (`guards.ts`) so flipping the policy stays a one-line change.
 
 This makes the invariant a property of the state layer rather than a hope about event ordering.
 
