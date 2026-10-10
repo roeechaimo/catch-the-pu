@@ -29,6 +29,17 @@ function mount(store: StoreApi<GameFlowStore>) {
   return store
 }
 
+function finishDog(container: HTMLElement | undefined) {
+  const dog = container?.querySelector('[data-testid="dog-animation"]')
+  const poop = container?.querySelector('[data-testid="dog-poop"]')
+  act(() => {
+    dog?.dispatchEvent(new Event('animationend'))
+  })
+  act(() => {
+    poop?.dispatchEvent(new Event('animationend'))
+  })
+}
+
 beforeEach(() => {
   vi.useFakeTimers()
 })
@@ -82,10 +93,7 @@ describe('PreGameScreen (R-4.1–R-4.6, AC-4)', () => {
 
     expect(active?.container.querySelector('[data-testid="pre-game-copy"]')).toBeNull()
 
-    const dog = active?.container.querySelector('[data-testid="dog-animation"]')
-    act(() => {
-      dog?.dispatchEvent(new Event('animationend'))
-    })
+    finishDog(active?.container)
 
     expect(active?.container.querySelector('[data-testid="pre-game-copy"]')?.textContent).toBe(
       'יאלה מתחילים',
@@ -107,17 +115,11 @@ describe('PreGameScreen (R-4.1–R-4.6, AC-4)', () => {
         <PreGameScreen />
       </GameFlowStoreProvider>,
     )
-    const dog1 = first.container.querySelector('[data-testid="dog-animation"]')
-    act(() => {
-      dog1?.dispatchEvent(new Event('animationend'))
-    })
+    finishDog(first.container)
     first.unmount()
 
     mount(store)
-    const dog2 = active?.container.querySelector('[data-testid="dog-animation"]')
-    act(() => {
-      dog2?.dispatchEvent(new Event('animationend'))
-    })
+    finishDog(active?.container)
 
     act(() => {
       vi.advanceTimersByTime(PRE_GAME_AUTO_ADVANCE_MS)

@@ -3,6 +3,7 @@
 @theme {
   --animate-progress-indeterminate: gameflow-progress-indeterminate 1.6s ease-in-out infinite;
   --animate-dog-walk: gameflow-dog-walk 2.4s cubic-bezier(0.4, 0, 0.6, 1) forwards;
+  --animate-dog-poop: gameflow-dog-poop 0.4s ease-in-out 1 forwards;
   --animate-fade-in: gameflow-fade-in 0.4s ease-out both;
   --animate-pop-in: gameflow-pop-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
   --animate-pulse-soft: gameflow-pulse-soft 1.8s ease-in-out infinite;
@@ -22,6 +23,21 @@
     }
     100% {
       transform: translateX(0) scaleX(var(--dog-face, 1));
+    }
+  }
+
+  @keyframes gameflow-dog-poop {
+    0% {
+      transform: scaleX(var(--dog-face, 1)) scaleY(1);
+    }
+    30% {
+      transform: scaleX(var(--dog-face, 1)) scaleY(0.85);
+    }
+    60% {
+      transform: scaleX(var(--dog-face, 1)) scaleY(1.08);
+    }
+    100% {
+      transform: scaleX(var(--dog-face, 1)) scaleY(1);
     }
   }
 
