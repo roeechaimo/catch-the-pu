@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.output/
+.vinxi/
+.nitro/
+playwright-report/
+test-results/
+.playwright/
+*.log
+.env
+.env.*
+.DS_Store
