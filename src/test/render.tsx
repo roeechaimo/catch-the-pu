@@ -30,8 +30,8 @@ export function render(ui: ReactNode): Rendered {
   }
 }
 
-export function click(element: Element | null): void {
-  if (!element) throw new Error('click(): element is null')
+export function click(element: Element | null | undefined): void {
+  if (!element) throw new Error('click(): element is null or undefined')
   act(() => {
     element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
   })
