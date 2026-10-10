@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { ClockGlyph } from '../components/ClockGlyph'
 import { OutcomeGlyph } from '../components/OutcomeGlyph'
 import { TrashCan } from '../components/TrashCan'
@@ -17,11 +17,7 @@ export function PostLevelScreen() {
   const seconds = Math.ceil((snapshot?.remainingMs ?? 0) / 1000)
   const collected = snapshot?.collectedCount ?? 0
 
-  const startedRef = useRef(false)
-
   useEffect(() => {
-    if (startedRef.current) return
-    startedRef.current = true
     const timer = setTimeout(() => {
       dispatch({ type: 'RESULT_ACK' })
     }, POST_LEVEL_AUTO_ADVANCE_MS)

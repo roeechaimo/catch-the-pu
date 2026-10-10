@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { PRE_GAME_COPY } from '../copy'
 import { DogAnimation } from '../components/DogAnimation'
 import { PlayField } from '../components/PlayField'
@@ -13,8 +13,6 @@ export function PreGameScreen() {
   const pieceLocations = useGameFlow((s) => s.round?.pieceLocations ?? [])
 
   const [showCopy, setShowCopy] = useState(false)
-  const startedRef = useRef(false)
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const handleDogDone = useCallback(() => {
     setShowCopy(true)
@@ -22,28 +20,16 @@ export function PreGameScreen() {
 
   useEffect(() => {
     setShowCopy(false)
-    startedRef.current = false
-    if (timerRef.current) {
-      clearTimeout(timerRef.current)
-      timerRef.current = null
-    }
   }, [pieceLocations])
 
   useEffect(() => {
     if (!showCopy) return
-    if (startedRef.current) return
-    startedRef.current = true
 
-    timerRef.current = setTimeout(() => {
+    const timer = setTimeout(() => {
       dispatch({ type: 'INTRO_COMPLETE' })
     }, PRE_GAME_AUTO_ADVANCE_MS)
 
-    return () => {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current)
-        timerRef.current = null
-      }
-    }
+    return () => clearTimeout(timer)
   }, [showCopy, dispatch])
 
   return (

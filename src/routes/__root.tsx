@@ -36,6 +36,16 @@ function RootComponent() {
     syncFromRoute(store, router, pathname)
   }, [store, router, pathname])
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    if (!new URLSearchParams(window.location.search).has('test')) return
+    const w = window as unknown as Record<string, unknown>
+    w.__gameFlowStore = store
+    return () => {
+      delete w.__gameFlowStore
+    }
+  }, [store])
+
   return (
     <GameFlowStoreProvider store={store}>
       <Outlet />

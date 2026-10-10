@@ -31,8 +31,22 @@ export const LEVELS: readonly LevelConfig[] = [
   { id: 10, timeLimitMs: 20_000, target: 24, completionCondition: { type: 'collectAll', target: 24 } },
 ]
 
+const TEST_TIME_LIMIT_MS = 1_000
+
+function isTestMode(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).has('test')
+  )
+}
+
 export function getLevel(levelId: LevelId): LevelConfig | undefined {
-  return LEVELS.find((level) => level.id === levelId)
+  const level = LEVELS.find((l) => l.id === levelId)
+  if (!level) return undefined
+  if (isTestMode()) {
+    return { ...level, timeLimitMs: TEST_TIME_LIMIT_MS }
+  }
+  return level
 }
 
 export function isFinalLevel(levelId: LevelId): boolean {
