@@ -76,15 +76,19 @@ describe('PreGameScreen (R-4.1–R-4.6, AC-4)', () => {
     expect(pieces?.length).toBe(round?.pieceLocations.length)
   })
 
-  it('hides pieces until the dog animation reveals them', () => {
+  it('staggers piece reveal via animation-delay CSS variable (T-E2)', () => {
     const store = goToPreGame()
     mount(store)
 
     const pieces = Array.from(
       active?.container.querySelectorAll<HTMLElement>('[data-testid^="poo-piece-"]') ?? [],
     )
-    const hidden = pieces.filter((p) => p.style.opacity === '0')
-    expect(hidden.length).toBe(pieces.length)
+    expect(pieces.length).toBeGreaterThan(1)
+
+    pieces.forEach((p, i) => {
+      expect(p.className).toContain('animate-poo-reveal')
+      expect(p.style.getPropertyValue('--reveal-delay')).toBe(`${i * 80}ms`)
+    })
   })
 
   it('shows "יאלה מתחילים" after the dog finishes and auto-advances after 3000ms (AC-4)', () => {

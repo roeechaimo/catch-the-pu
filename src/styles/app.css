@@ -7,6 +7,7 @@
   --animate-fade-in: gameflow-fade-in 0.4s ease-out both;
   --animate-pop-in: gameflow-pop-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
   --animate-pulse-soft: gameflow-pulse-soft 1.8s ease-in-out infinite;
+  --animate-poo-reveal: gameflow-poo-reveal 0.3s ease-out var(--reveal-delay, 0ms) both;
 
   @keyframes gameflow-progress-indeterminate {
     0% {
@@ -70,6 +71,17 @@
     }
     50% {
       opacity: 0.55;
+    }
+  }
+
+  @keyframes gameflow-poo-reveal {
+    0% {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
     }
   }
 }

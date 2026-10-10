@@ -11,9 +11,7 @@ export const PRE_GAME_AUTO_ADVANCE_MS = 3000
 export function PreGameScreen() {
   const dispatch = useGameFlowDispatch()
   const pieceLocations = useGameFlow((s) => s.round?.pieceLocations ?? [])
-  const levelId = useGameFlow((s) => s.round?.levelId ?? 1)
 
-  const [revealed, setRevealed] = useState(0)
   const [showCopy, setShowCopy] = useState(false)
   const startedRef = useRef(false)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -23,30 +21,13 @@ export function PreGameScreen() {
   }, [])
 
   useEffect(() => {
-    setRevealed(0)
     setShowCopy(false)
     startedRef.current = false
     if (timerRef.current) {
       clearTimeout(timerRef.current)
       timerRef.current = null
     }
-
-    const step = 100
-    const total = pieceLocations.length
-    if (total === 0) return
-
-    const interval = setInterval(() => {
-      setRevealed((prev) => {
-        if (prev >= total) {
-          clearInterval(interval)
-          return prev
-        }
-        return prev + 1
-      })
-    }, step)
-
-    return () => clearInterval(interval)
-  }, [pieceLocations, levelId])
+  }, [pieceLocations])
 
   useEffect(() => {
     if (!showCopy) return
@@ -70,12 +51,7 @@ export function PreGameScreen() {
       <div className="w-full max-w-3xl flex-1">
         <PlayField>
           {pieceLocations.map((coord, i) => (
-            <PooPiece
-              key={coord.id}
-              coord={coord}
-              pieceId={coord.id}
-              hidden={i >= revealed}
-            />
+            <PooPiece key={coord.id} coord={coord} pieceId={coord.id} revealIndex={i} />
           ))}
           <DogAnimation onDone={handleDogDone} />
         </PlayField>
