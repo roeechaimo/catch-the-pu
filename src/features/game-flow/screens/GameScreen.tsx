@@ -3,10 +3,14 @@ import { PlayField } from '../components/PlayField'
 import { PooPiece } from '../components/PooPiece'
 import { TrashCan } from '../components/TrashCan'
 import { useGameFlow } from '../store/game-flow-context'
+import { useCountdown } from '../hooks/useCountdown'
+import { useRoundEnd } from '../hooks/useRoundEnd'
 
 export function GameScreen() {
   const pieceLocations = useGameFlow((s) => s.round?.pieceLocations ?? [])
   const collectedCount = useGameFlow((s) => s.round?.collectedCount ?? 0)
+  useCountdown()
+  useRoundEnd()
 
   return (
     <main
