@@ -1,7 +1,13 @@
-import type { ReactNode } from 'react'
-import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-router'
+import { createRootRoute, HeadContent, Outlet, Scripts, useLocation, useRouter } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
 import appCss from '../styles/app.css?url'
 import logicalCss from '../styles/rtl/logical.css?url'
+import { createGameFlowStore } from '../features/game-flow/store/game-flow.store'
+import { GameFlowStoreProvider } from '../features/game-flow/store/game-flow-context'
+import {
+  createRouterAdapter,
+  syncFromRoute,
+} from '../features/game-flow/store/router-adapter'
 
 export const Route = createRootRoute({
   head: () => ({
@@ -20,10 +26,24 @@ export const Route = createRootRoute({
 })
 
 function RootComponent() {
-  return <Outlet />
+  const [store] = useState(() => createGameFlowStore())
+  const router = useRouter()
+  const pathname = useLocation({ select: (location) => location.pathname })
+
+  useEffect(() => createRouterAdapter(store, router), [store, router])
+
+  useEffect(() => {
+    syncFromRoute(store, router, pathname)
+  }, [store, router, pathname])
+
+  return (
+    <GameFlowStoreProvider store={store}>
+      <Outlet />
+    </GameFlowStoreProvider>
+  )
 }
 
-function RootDocument({ children }: { children: ReactNode }) {
+function RootDocument({ children }: { children: React.ReactNode }) {
   return (
     <html lang="he" dir="rtl">
       <head>
