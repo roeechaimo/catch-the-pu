@@ -122,7 +122,7 @@ All open questions have been resolved by the product owner and are encoded as co
 
 > Implement the feature "game-flow" for catch-the-pu.
 > 1. Read `features/game-flow/spec.md`, `design.md`, `plan.md`, and `tasks.md` in that order, plus the root `AGENTS.md`, `TECH_STACK.md`, `PROJECT_CONTEXT.md`.
-> 2. Start with Phase A (T-A1) and proceed in dependency order. Respect the design's approval gate (§5 of the instructions) — if it is not yet signed off, implement per the design and flag that the gate is pending.
+> 2. Start with Phase A (T-A1) and proceed in dependency order. Respect the design's approval gate (design.md §Approval Gate) — if it is not yet signed off, implement per the design and flag that the gate is pending.
 > 3. Do not start a phase before its dependencies (design/plan/tasks) and don't skip the proof tests (T-B5/T-B6/T-B7).
 > 4. Preserve all verbatim Hebrew strings (§3) exactly; derive `עד 6 פעמים` from `STRIKE_LIMIT`.
 > 5. After each task's verification passes, create a conventional commit scoped `game-flow`. Do not commit secrets; do not add runtime dependencies.

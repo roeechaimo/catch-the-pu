@@ -12,7 +12,7 @@
 | **Source of Truth** | [`features/game-flow/spec.md`](./spec.md) |
 | **Stack** | TanStack Start · TypeScript · TailwindCSS · Zustand (see `TECH_STACK.md`) |
 
-> **Flow chart note:** This design (rev. 2) is reconciled with the approved flow chart (`image.png`) — screen names follow the chart: **Post-Level Screen** (outcome, `הצלחת`/`נפסלת!`), **Post-Game Screen** (`הפסדת`, loss) and **Victory** (`ניצחת!`, all levels completed). Source of truth: updated [`spec.md`](./spec.md) §5.0 / §8 / §5.10.
+> **Flow chart note:** This design (rev. 2) is reconciled with the approved flow chart (`image.png`) — screen names follow the chart: **Post-Level Screen** (outcome, `הצלחת`/`נפסלת`), **Post-Game Screen** (`הפסדת`, loss) and **Victory** (`ניצחת!`, all levels completed). Source of truth: updated [`spec.md`](./spec.md) §5.0 / §8 / §5.10.
 
 ---
 

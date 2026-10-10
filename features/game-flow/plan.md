@@ -336,7 +336,7 @@ function transition(
 | Guard | Signature | Rule |
 | :--- | :-------- | :--- |
 | `isFinalLevel` | `(levelId) => boolean` | `levelId === LEVELS.length` |
-| `strikeLimitExceeded` | `(strikes: number) => boolean` | `strikes > STRIKE_LIMIT` (=6 → 7 attempts total, Q-2 default) |
+| `strikeLimitExceeded` | `(strikes: number) => boolean` | `strikes > STRIKE_LIMIT` (=6 → 7 attempts total, resolved Q-2) |
 | `outcomeIs` | `(o: Outcome, want: Outcome) => boolean` | used by table rows |
 | `successWinsTie` | policy hook | Encoded once; both `useRoundEnd` watchers consult `settleRound`'s write-once guard, so a "tie" resolves to whichever wins the race — to honor *success wins ties* deterministically, `useRoundEnd` checks the **completion condition first** within the same effect pass before the timer branch. |
 
