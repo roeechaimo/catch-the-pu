@@ -31,7 +31,7 @@ describe('getPixelRect (plan §4.5)', () => {
 
 describe('PooPiece (documented left/top exception, plan §6.5)', () => {
   it('centres the piece at 50%/50% via left/top percentages and translate(-50%,-50%)', () => {
-    active = render(<PooPiece coord={{ x: 0.5, y: 0.5 }} pieceId="a" />)
+    active = render(<PooPiece coord={{ id: 'a', x: 0.5, y: 0.5 }} pieceId="a" />)
 
     const el = active.container.querySelector('[data-testid="poo-piece-a"]') as HTMLElement
     expect(el.style.left).toBe('50%')
@@ -46,7 +46,7 @@ describe('PooPiece (documented left/top exception, plan §6.5)', () => {
 
     active = render(
       <PlayField>
-        <PooPiece coord={{ x: 0.25, y: 0.75 }} pieceId="b" />
+        <PooPiece coord={{ id: 'b', x: 0.25, y: 0.75 }} pieceId="b" />
       </PlayField>,
     )
 
@@ -56,13 +56,13 @@ describe('PooPiece (documented left/top exception, plan §6.5)', () => {
   })
 
   it('honours the hidden flag by setting opacity 0', () => {
-    active = render(<PooPiece coord={{ x: 0.1, y: 0.1 }} pieceId="c" hidden />)
+    active = render(<PooPiece coord={{ id: 'c', x: 0.1, y: 0.1 }} pieceId="c" hidden />)
     const el = active.container.querySelector('[data-testid="poo-piece-c"]') as HTMLElement
     expect(el.style.opacity).toBe('0')
   })
 
   it('renders a poo glyph inside the positioned wrapper', () => {
-    active = render(<PooPiece coord={{ x: 0.5, y: 0.5 }} pieceId="d" />)
+    active = render(<PooPiece coord={{ id: 'd', x: 0.5, y: 0.5 }} pieceId="d" />)
     expect(active.container.querySelector('svg')).not.toBeNull()
   })
 })

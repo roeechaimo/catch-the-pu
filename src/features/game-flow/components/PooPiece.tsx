@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 import type { PieceCoord } from '../store/level-config'
 import { PooGlyph } from './PooGlyph'
 
-export function pooPieceStyle(coord: PieceCoord): CSSProperties {
+export function pooPieceStyle(coord: { x: number; y: number }): CSSProperties {
   return {
     left: `${coord.x * 100}%`,
     top: `${coord.y * 100}%`,
