@@ -8,7 +8,7 @@
 | **Document Type** | Technical Design Document |
 | **Author** | Senior Architect |
 | **Date** | 2026-10-10 |
-| **Status** | Draft — awaiting approval |
+| **Status** | Ready — reconciled with flow chart, pending approval |
 | **Source of Truth** | [`features/game-flow/spec.md`](./spec.md) |
 | **Stack** | TanStack Start · TypeScript · TailwindCSS · Zustand (see `TECH_STACK.md`) |
 
