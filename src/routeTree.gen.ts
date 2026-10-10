@@ -10,33 +10,102 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as InfoRouteImport } from './routes/info'
+import { Route as LevelsRouteImport } from './routes/levels'
+import { Route as PlayRouteImport } from './routes/play'
+import { Route as PostgameRouteImport } from './routes/postgame'
+import { Route as ResultRouteImport } from './routes/result'
+import { Route as VictoryRouteImport } from './routes/victory'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InfoRoute = InfoRouteImport.update({
+  id: '/info',
+  path: '/info',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LevelsRoute = LevelsRouteImport.update({
+  id: '/levels',
+  path: '/levels',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlayRoute = PlayRouteImport.update({
+  id: '/play',
+  path: '/play',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PostgameRoute = PostgameRouteImport.update({
+  id: '/postgame',
+  path: '/postgame',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResultRoute = ResultRouteImport.update({
+  id: '/result',
+  path: '/result',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VictoryRoute = VictoryRouteImport.update({
+  id: '/victory',
+  path: '/victory',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/info': typeof InfoRoute
+  '/levels': typeof LevelsRoute
+  '/play': typeof PlayRoute
+  '/postgame': typeof PostgameRoute
+  '/result': typeof ResultRoute
+  '/victory': typeof VictoryRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/info': typeof InfoRoute
+  '/levels': typeof LevelsRoute
+  '/play': typeof PlayRoute
+  '/postgame': typeof PostgameRoute
+  '/result': typeof ResultRoute
+  '/victory': typeof VictoryRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/info': typeof InfoRoute
+  '/levels': typeof LevelsRoute
+  '/play': typeof PlayRoute
+  '/postgame': typeof PostgameRoute
+  '/result': typeof ResultRoute
+  '/victory': typeof VictoryRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    '/' | '/info' | '/levels' | '/play' | '/postgame' | '/result' | '/victory'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/info' | '/levels' | '/play' | '/postgame' | '/result' | '/victory'
+  id:
+    | '__root__'
+    | '/'
+    | '/info'
+    | '/levels'
+    | '/play'
+    | '/postgame'
+    | '/result'
+    | '/victory'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  InfoRoute: typeof InfoRoute
+  LevelsRoute: typeof LevelsRoute
+  PlayRoute: typeof PlayRoute
+  PostgameRoute: typeof PostgameRoute
+  ResultRoute: typeof ResultRoute
+  VictoryRoute: typeof VictoryRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +117,59 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/info': {
+      id: '/info'
+      path: '/info'
+      fullPath: '/info'
+      preLoaderRoute: typeof InfoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/levels': {
+      id: '/levels'
+      path: '/levels'
+      fullPath: '/levels'
+      preLoaderRoute: typeof LevelsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/play': {
+      id: '/play'
+      path: '/play'
+      fullPath: '/play'
+      preLoaderRoute: typeof PlayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/postgame': {
+      id: '/postgame'
+      path: '/postgame'
+      fullPath: '/postgame'
+      preLoaderRoute: typeof PostgameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/result': {
+      id: '/result'
+      path: '/result'
+      fullPath: '/result'
+      preLoaderRoute: typeof ResultRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/victory': {
+      id: '/victory'
+      path: '/victory'
+      fullPath: '/victory'
+      preLoaderRoute: typeof VictoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  InfoRoute: InfoRoute,
+  LevelsRoute: LevelsRoute,
+  PlayRoute: PlayRoute,
+  PostgameRoute: PostgameRoute,
+  ResultRoute: ResultRoute,
+  VictoryRoute: VictoryRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
