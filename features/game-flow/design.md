@@ -12,7 +12,7 @@
 | **Source of Truth** | [`features/game-flow/spec.md`](./spec.md) |
 | **Stack** | TanStack Start · TypeScript · TailwindCSS · Zustand (see `TECH_STACK.md`) |
 
-> **Flow chart note:** The product owner's flow chart image (`~/Downloads/dev/catch-the-pu/image.png`) could not be rendered by the authoring model. This design relies on the **authoritative verbatim text description** in the spec (§5.0, R-0.1 – R-0.3), which the spec itself designates as the source of truth in place of the image. Recommend a human cross-check of the diagram against §1.3 below during review.
+> **Flow chart note:** This design (rev. 2) is reconciled with the approved flow chart (`image.png`) — screen names follow the chart: **Post-Level Screen** (outcome, `הצלחת`/`נפסלת!`), **Post-Game Screen** (`הפסדת`, loss) and **Victory** (`ניצחת!`, all levels completed). Source of truth: updated [`spec.md`](./spec.md) §5.0 / §8 / §5.10.
 
 ---
 
@@ -20,7 +20,7 @@
 
 **catch-the-pu — Game Flow (screen lifecycle & session state machine)**
 
-This document defines the technical architecture for the `game-flow` feature: the end-to-end navigation skeleton of a play session — Loading → Info → Levels → Pre-game → Game → Result → (Levels ∥ Post-game) — across all **8 screens/states**, and the client-side state machine, Zustand store, timer mechanics, animation strategy, and routing model that realize it.
+This document defines the technical architecture for the `game-flow` feature: the end-to-end navigation skeleton of a play session — Loading → Info → Levels → Pre-game → Game → Post-Level → (Levels ∥ Post-Game/Victory) — across all **8 screen states**, and the client-side state machine, Zustand store, timer mechanics, animation strategy, and routing model that realize it.
 
 The game-flow is the **load-bearing skeleton of the product**; every other feature (level design, gameplay hit-detection, scoring) plugs into it. Its correctness determines whether the game is coherent at all.
 
@@ -55,7 +55,7 @@ Three coordinated decisions:
 
 **Verdict:** Plain routing alone is insufficient because a game is an *outcome-driven* flow, not a *user-intent-driven* site, and TanStack Start's serverful/SSR nature means URL state is not authoritative for game progress. However, discarding routes entirely would forfeit TanStack Start's routing, code-splitting, and SSR strengths. The chosen hybrid:
 
-- **Each of the 8 screens owns a route** (`/` loading, `/info`, `/levels`, `/play`, `/result`, `/postgame`) — enabling code-splitting per screen, SSR of the initial Loading/Info screens, and sane browser history.
+- **Each of the 8 screen states owns a route** (`/` loading, `/info`, `/levels`, `/play`, `/result`, `/postgame`, `/victory`) — enabling code-splitting per screen, SSR of the initial Loading/Info screens, and sane browser history.
 - **A single Zustand-driven FSM is the authority on which screen is legal.** Route components render *only* when the FSM permits them; navigation calls (`router.navigate`) are issued by the FSM, never by ad-hoc component code.
 - The browser back-button is intercepted: history entries are either collapsed (redirect-only routes) or the FSM re-syncs the URL (e.g., "back" into `/play` mid-round redirects to `/levels`).
 
@@ -80,8 +80,9 @@ src/
 │   ├── info.tsx
 │   ├── levels.tsx
 │   ├── play.tsx                     # Pre-game + Game (one route — see §4.4)
-│   ├── result.tsx
-│   └── postgame.tsx
+│   ├── result.tsx                      # Post-Level (outcome) screen
+│   ├── postgame.tsx                    # Loss terminal — "הפסדת" (sad)
+│   └── victory.tsx                     # Win terminal — "ניצחת!" (happy)
 ├── features/game-flow/
 │   ├── machine/
 │   │   ├── transitions.ts           # Pure transition table (type-safe)
@@ -95,10 +96,11 @@ src/
 │   │   ├── LevelsScreen.tsx
 │   │   ├── PreGameScreen.tsx
 │   │   ├── GameScreen.tsx
-│   │   ├── ResultScreen.tsx         # Single component, variant-driven (✓ / x)
-│   │   └── PostGameScreen.tsx       # Variant-driven (sad / happy poo face)
+│   │   ├── PostLevelScreen.tsx         # Single component, variant-driven (✓ / x) — "הצלחת"/"נפסלת"
+│   │   ├── PostGameScreen.tsx          # Loss terminal — "הפסדת", sad poo face
+│   │   └── VictoryScreen.tsx           # Win terminal — "ניצחת!", happy poo face
 │   ├── components/                  # Shared presentational pieces
-│   │   ├── TrashCan.tsx             # Shared asset — identical across Pre-game/Game/Result (NFR-6)
+│   │   ├── TrashCan.tsx             # Shared asset — identical across Pre-game/Game/Post-Level (NFR-6)
 │   │   ├── CountdownTimer.tsx
 │   │   ├── PooPiece.tsx
 │   │   ├── DogAnimation.tsx
@@ -111,6 +113,8 @@ src/
     └── rtl/                         # RTL utilities, logical-property helpers
 ```
 
+`PostGameScreen` and `VictoryScreen` are business-distinct terminal screens (spec §5.8a/§5.8b) that share a common presentational layout (title → two buttons → poo face image).
+
 **Screen components are presentational + store-subscribing.** They never call `navigate()` directly; they dispatch FSM events (`{ type: 'TAP_START' }`, `{ type: 'ROUND_ENDED', outcome }`) and the machine layer performs navigation. This keeps routing authority in exactly one place.
 
 ### 4.2 State Management — Zustand Store Shape
@@ -120,7 +124,7 @@ Single root store ( slices composed via `zustand` vanilla + React bindings):
 ```
 GameFlowStore {
   // ── FSM ──────────────────────────────────────────────
-  screen: 'loading' | 'info' | 'levels' | 'preGame' | 'game' | 'result' | 'postGame'
+  screen: 'loading' | 'info' | 'levels' | 'preGame' | 'game' | 'postLevel' | 'postGame' | 'victory'
   phase:  'idle' | 'playing' | 'roundEnd' | 'transitioning'   // sub-phases within screens
   lastOutcome: 'success' | 'failure' | null
 
@@ -177,8 +181,9 @@ Routes ↔ FSM states mapping:
 | `/info` | `info` | `screen === 'info'` |
 | `/levels` | `levels` | `screen === 'levels'` |
 | `/play` | `preGame` → `game` | **Single route for both** — see rationale below |
-| `/result` | `result` | `screen === 'result'` |
+| `/result` | `postLevel` | `screen === 'postLevel'` |
 | `/postgame` | `postGame` | `screen === 'postGame'` |
+| `/victory` | `victory` | `screen === 'victory'` |
 
 **Why Pre-game and Game share one route (`/play`):**
 
@@ -188,7 +193,7 @@ Routes ↔ FSM states mapping:
 
 - The FSM is the **only** caller of TanStack Router's `navigate` (via an injected router adapter subscribed to store changes — keeps the store router-agnostic and unit-testable).
 - TanStack Start provides SSR/code-splitting value where it matters: the **Loading and Info screens** (first paint, SEO-ish entry, fast TTFB). Game screens are client-only after hydration — no server involvement in round logic (NFR-1).
-- **History/back-button:** route definitions for `result`/`play`-mid-round use `replace` semantics in history; the FSM additionally validates on every history event — any attempt to land on `/play` while `screen !== 'preGame'|'game'` redirects to `/levels`. This closes the AC-14 dead-end/illegal-state holes that pure routing leaves open.
+- **History/back-button:** route definitions for `postLevel`/`play`-mid-round use `replace` semantics in history; the FSM additionally validates on every history event — any attempt to land on `/play`, `/result`, `/postgame`, or `/victory` while the store's `screen` does not match redirects to `/levels`. This closes the AC-14 dead-end/illegal-state holes that pure routing leaves open.
 
 **Transition table (authoritative — exhaustive by type system):**
 
@@ -199,19 +204,21 @@ Routes ↔ FSM states mapping:
 | info | `TAP_START` | — | levels | — |
 | levels | `SELECT_LEVEL` | level unlocked | preGame | `startRound(level)` |
 | preGame | `INTRO_COMPLETE` | — | game | `tick` starts |
-| game | `ROUND_ENDED` | `outcome == success`, not final level | result | `settleRound`; advance `currentLevel` on exit |
-| game | `ROUND_ENDED` | `outcome == success`, final level | postGame (happy) | — |
-| game | `ROUND_ENDED` | `outcome == failure`, `strikes > 6` | postGame (sad) | — |
-| game | `ROUND_ENDED` | `outcome == failure`, `strikes ≤ 6` | result | `strikesByLevel[level]++` |
-| result | `RESULT_ACK` / auto-timer | — | levels | marker reflects new `currentLevel` |
-| postGame | `TAP_RESTART` | — | levels | `resetProgress()` (R-8.4) |
+| game | `ROUND_ENDED` | `outcome == success`, not final level | postLevel | `settleRound`; advance `currentLevel` on exit |
+| game | `ROUND_ENDED` | `outcome == success`, final level (10) | victory | — |
+| game | `ROUND_ENDED` | `outcome == failure`, `strikes > 6` | postGame | — |
+| game | `ROUND_ENDED` | `outcome == failure`, `strikes ≤ 6` | postLevel | `strikesByLevel[level]++` |
+| postLevel | `RESULT_ACK` (auto, exactly 3 s) | — | levels | marker reflects new `currentLevel` |
+| postGame | `TAP_RESTART` | — | levels | `resetProgress()` (R-8.9) |
 | postGame | `TAP_EXIT` | — | info | — |
+| victory | `TAP_RESTART` | — | levels | `resetProgress()` (R-8.9) |
+| victory | `TAP_EXIT` | — | info | — |
 
 This table *is* the spec's §5.0 flow chart, rendered executable. Dead-end-freedom (R-9.3/AC-14) is auditable at a glance.
 
 ### 4.5 Timer / Countdown Mechanics
 
-**Requirements:** countdown timer with clock icon at top of Game screen (R-5.3); round fails at 0 (R-5.6a); result screen shows time remaining at round end (R-6.2s/f).
+**Requirements:** countdown timer with clock icon at top of Game screen (R-5.3); round fails at 0 (R-5.6a); Post-Level screen shows time remaining at round end (R-6.2s/f).
 
 **Design — `useCountdown` hook, `setInterval`-driven, not rAF:**
 
@@ -219,7 +226,7 @@ This table *is* the spec's §5.0 flow chart, rendered executable. Dead-end-freed
 - The displayed integer seconds derive from `Math.ceil(remainingMs / 1000)` in a selector, so the UI shows whole seconds without extra state.
 - **Pause discipline:** the interval is created on entering `phase: 'playing'` and torn down on `phase: 'roundEnd'` or unmount (cleanup in hook). React 18 StrictMode double-invoke safety is handled by idempotent start/stop.
 - **Why not rAF?** rAF couples the timer to display refresh (battery cost on mobile, unnecessary precision). The countdown is a coarse game constraint; the *gameplay* feature (hit-testing, dragging) may use its own rAF loop, but the flow-layer clock does not.
-- `remainingMs` at the moment of settlement is snapshotted into the result payload — the Result screen renders the frozen value, immune to any later timer drift.
+- `remainingMs` at the moment of settlement is snapshotted into the outcome payload — the Post-Level screen renders the frozen value, immune to any later timer drift.
 
 ### 4.6 Round-End Arbitration: Exactly-One-Outcome Guarantee
 
@@ -255,7 +262,7 @@ Constraint: **Speed & Performance are project priorities #1 and #2.** Strategy: 
 - **No animation library** (no Framer Motion, no GSAP) for the flow layer — they add bundle weight for motion CSS already covers. Re-evaluate only if gameplay needs physics-based motion (out of scope here).
 - **Animate only `transform` and `opacity`** (compositor properties). Never animate `top/left/width/height` (layout-triggering → jank on low-end mobile).
 - **`will-change` used sparingly** on the dog element only during its active animation window, removed after (memory hygiene).
-- Orchestration between animation phases (dog done → show text → auto-advance ~1.5 s per Q-4 default) is done with **`animationend` listeners + a single timeout** — deterministic and testable, no polling.
+- Orchestration between animation phases (dog done → show text → auto-advance **3 s** per Q-4) is done with **`animationend` listeners + a single timeout** — deterministic and testable, no polling. The same fixed **3 s** auto-advance (no user clicks, Q-4) drives the Post-Level → Levels transition.
 
 ### 4.8 Timer + Animation Orchestration Sequence (Pre-game → Game)
 
@@ -263,19 +270,19 @@ Constraint: **Speed & Performance are project priorities #1 and #2.** Strategy: 
 enter preGame (route /play, phase='preGame')
   └─ CSS keyframes: dog enters → poops at pieceLocations[i] (reveals PooPiece i via stagger)
        └─ animationend(dog) → show "יאלה מתחילים" (CSS fade-in)
-            └─ setTimeout(~1500ms, Q-4 default) → dispatch INTRO_COMPLETE
+            └─ setTimeout(3000ms, Q-4 — auto-advance 3 s, no clicks) → dispatch INTRO_COMPLETE
                  └─ FSM: phase='game'; start countdown; gameplay input enabled
 ```
 
 The countdown **must not start** before `INTRO_COMPLETE` — otherwise the player loses time to an unskippable cinematic (UX priority #1). The store's `phase` gate enforces this: `tick()` is a no-op unless `phase === 'playing'`.
 
-### 4.9 Strike & Post-Game Trigger Mechanics
+### 4.9 Strike & Terminal-Screen Trigger Mechanics
 
-- **Strike increment (R-9.2):** exactly one place — the `game → result (failure)` transition in the FSM performs `strikesByLevel[levelId] += 1`. Result screen *displays* but never mutates strikes.
-- **Sad post-game trigger (R-8.1a):** guard `strikesByLevel[levelId] > 6` evaluated **at settlement time**, on the failure path. Interpretation: initial attempt + 6 retries = 7 attempts ⇒ strike count reaches 7 ⇒ `> 6` fires (matches spec Q-2 default). The verbatim info copy ("עד 6 פעמים") and this constant live in one shared `STRIKE_LIMIT` constant to keep code and copy provably aligned.
-- **Happy post-game trigger (R-8.1b, Q-1):** guard `isFinalLevel(levelId) && outcome === 'success'` on the success path. "Final level" is derived from `level-config` (single source for level count).
-- **Restart (R-8.2a/R-8.4):** `resetProgress()` zeroes `strikesByLevel`, sets `currentLevel = 1`, then navigates to `/levels`.
-- **Exit (R-8.2b):** navigate to `/info` **without** resetting strikes/level — the spec only mandates reset on "התחל מחדש". *(Flagged: product may want full reset on "סיים" too — confirm.)*
+- **Strike increment (R-9.2):** exactly one place — the `game → postLevel (failure)` transition in the FSM performs `strikesByLevel[levelId] += 1`. The Post-Level screen *displays* outcome but never mutates strikes.
+- **Post-Game (loss) trigger (R-8.1/8.2):** guard `strikesByLevel[levelId] > 6` evaluated **at settlement time**, on the failure path. Interpretation: a user has **6 strikes**; a 7th failure exceeds the limit ⇒ `> 6` fires → `/postgame` (`הפסדת`). The verbatim info copy ("עד 6 פעמים") and this constant live in one shared `STRIKE_LIMIT` constant (`= 6`) to keep code and copy provably aligned.
+- **Victory trigger (R-8.5, Q-1):** guard `isFinalLevel(levelId) && outcome === 'success'` on the success path → `/victory` (`ניצחת!`). "Final level" is derived from `LEVELS.length === 10` (single source for level count, spec §5.10).
+- **Restart (R-8.3a/8.7/8.9):** `resetProgress()` zeroes `strikesByLevel`, sets `currentLevel = 1`, then navigates to `/levels` — identical on both terminal screens.
+- **Exit (R-8.3b):** navigate to `/info` **without** resetting strikes/level — the spec only mandates reset on "התחל מחדש". Identical on both terminal screens.
 
 ### 4.10 RTL Rendering (Hebrew, NFR-2)
 
@@ -287,14 +294,26 @@ The countdown **must not start** before `INTRO_COMPLETE` — otherwise the playe
 
 ### 4.11 Data: Level Configuration
 
-`level-config.ts` exports a typed array/map — the single source for:
+`level-config.ts` exports a typed array/map — the single source for level **count**, **time limits**, and **piece targets**, fixed by spec §5.10:
 
-- `timeLimitMs` (drives countdown),
-- `pieceLocations: readonly PieceCoord[]` (normalized; drives both Pre-game reveal and Game rendering — §4.3),
-- `completionCondition` (e.g., `allPiecesCollected`) — consumed by the gameplay feature, produced here as the contract,
-- `isFinalLevel` derivation.
+| Level | target pieces | time limit |
+| :---: | :-----------: | :--------: |
+| 1   | 8  | 30 s |
+| 2   | 10 | 30 s |
+| 3   | 12 | 30 s |
+| 4   | 12 | 20 s |
+| 5   | 14 | 20 s |
+| 6   | 16 | 20 s |
+| 7   | 18 | 20 s |
+| 8   | 20 | 20 s |
+| 9   | 22 | 20 s |
+| 10  | 24 | 20 s |
 
-Flow feature owns the *contract shape*; the separate level-design feature owns the *content*. This keeps game-flow decoupled from level authoring (spec Non-Goals).
+- `completionCondition` — passes when `collectedCount` reaches the level's **target** (all `target` pieces collected, spec §5.10 / Q-6). The gameplay feature consumes this as the contract.
+- `pieceLocations: readonly PieceCoord[]` (normalized; drives both Pre-game reveal and Game rendering — §4.3). The **contract** is: a round generates exactly `target` locations once, at `startRound`. The exact coordinate *content* is a level-design concern (spec Non-Goals) — generated deterministically (seeded) or supplied by a content feature; the flow only guarantees the count and generate-once semantics.
+- `isFinalLevel` derivation — `levelId === LEVELS.length` (10).
+
+The flow feature owns the *contract shape*; level *content* is fixed by the spec (§5.10) for counts/times, with coordinate content left to level design. This keeps game-flow decoupled from detailed level authoring (spec Non-Goals).
 
 ## 5. Complexity & Risks
 
@@ -308,7 +327,7 @@ Flow feature owns the *contract shape*; the separate level-design feature owns t
 | 6 | **Animation jank on low-end mobile** (target audience is casual B2C — broad device range) | Medium | High — project priority #2 violated | Compositor-only animation rules (§4.7); no animation libraries; QA on a low-end device matrix |
 | 7 | **Over-scoping into gameplay mechanics** (hit-detection, drag physics) | High (temptation) | Medium — delays flow skeleton | Hard boundary: this feature ships coordinate *contracts* and containers only; gameplay feature plugs in (§4.11) |
 | 8 | **SSR/client hydration mismatch** on animated screens | Low | Medium — console errors, flicker | Game screens render deterministic initial state post-hydration; animations start only after mount (no SSR-only animation state) |
-| 9 | **Open Questions unresolved at build time** (Q-2 boundary, Q-3 title copy, Q-4 advance mechanism) | High (currently open) | Medium | Defaults chosen and encoded in single constants/guards (§6); documented as provisional pending product sign-off |
+| 9 | **Approved decisions drift out of code** (Q-2 boundary, Q-3 "ניצחת!" copy, Q-4 3 s timings, Q-6 level table) | Low (resolved) | Medium — behavior/copy mismatch with spec | Decisions encoded in single constants/guards/level-config (§4.11); flag review against spec §8 |
 
 **Complexity assessment:** Moderate. The FSM + store are small and highly testable; the genuinely hard parts — the settlement race and the continuity invariant — are neutralized structurally (write-once guard; generate-once coordinates), converting them from QA-discipline risks into type-system properties.
 
@@ -331,9 +350,9 @@ Flow feature owns the *contract shape*; the separate level-design feature owns t
 
 | Depends on | For | Status |
 | :--------- | :-- | :----- |
-| Level design/content feature | `level-config` content (time limits, piece coordinates, level count) | **Contract defined here (§4.11); content pending** — flow ships with 2–3 stub levels |
+| Level design/content feature | `level-config` content (piece **coordinates**) | **Contract defined here (§4.11); counts & times fixed by spec §5.10** — coordinate positions are the level-design concern; flow ships a deterministic generator producing exactly `target` locations |
 | Gameplay feature | Hand-cursor hit-testing, drag/lift interaction inside the Game play-field | Contract: normalized coordinates + container exposed by GameScreen |
-| Scoring/animation features (future) | Overlay into Result screen / Pre-game cinematic | Optional; flow defines slots |
+| Scoring/animation features (future) | Overlay into Post-Level screen / Pre-game cinematic | Optional; flow defines slots |
 
 ### 6.4 Environment / Tooling
 
@@ -347,9 +366,9 @@ Flow feature owns the *contract shape*; the separate level-design feature owns t
 Per the design-document skill: **implementation must not begin until this design is approved.** Reviewers should specifically confirm:
 
 1. Hybrid FSM-over-routes decision (§3.1) and single-route Pre-game+Game choice (§4.4).
-2. Provisional defaults for open questions: strike boundary `> 6` / 7 attempts (Q-2), auto-advance timings (Q-4), success-wins-ties (Q-6).
+2. The resolved product decisions are reflected as documented in spec §8: strike boundary `> 6` (Q-2), `ניצחת!` victory copy (Q-3), 3 s auto-advance with no clicks (Q-4), 10-level table (Q-6).
 3. Zero-new-dependencies stance (§6.2).
-4. Human cross-check of the unreadable flow-chart image against §1 note and spec §5.0.
+4. Flow-chart reconciliation — this design and spec §5.0 now mirror the approved `image.png` (Post-Level + Post-Game/Victory screen naming).
 
 ---
 
