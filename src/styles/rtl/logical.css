@@ -1,0 +1,20 @@
+@import 'tailwindcss';
+
+/*
+ * RTL logical-property policy — game-flow feature
+ * ------------------------------------------------
+ * Banned in feature code (physical directionals are the #1 source of RTL bugs):
+ *   left-*, right-*, ml-*, mr-*, pl-*, pr-*, border-l-*, border-r-*, rounded-l-*, rounded-r-*
+ * Required instead (CSS logical properties via Tailwind's logical utilities):
+ *   ms-*, me-*, ps-*, pe-*, start-*, end-*, border-s-*, border-e-*, text-start, text-end,
+ *   rounded-s-*, rounded-e-*, float-start, float-end
+ *
+ * Layout rule for adjacency ("✓ next to the clock", spec R-6.3s): plain flex `row`
+ * auto-mirrors under dir="rtl" — do not add direction-specific offsets.
+ *
+ * Documented exception (plan §6.5):
+ *   PooPiece uses physical `left`/`top` percentages *plus* `transform: translate(-50%,-50%)`.
+ *   This is deliberate: normalized 0..1 coordinates are direction-agnostic, and translate-based
+ *   centring cannot drift under RTL mirroring. Converting these to `start-*`/`end-*` WOULD flip
+ *   the mapping and break the continuity invariant (spec R-4.6/R-5.4, AC-5). Do not "fix" it.
+ */
