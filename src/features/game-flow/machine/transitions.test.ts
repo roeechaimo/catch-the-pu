@@ -90,7 +90,7 @@ const CANONICAL_MATRIX: Record<string, Expected> = {
   'game:TAP_START': { next: null, effectTypes: [] },
   'game:SELECT_LEVEL': { next: null, effectTypes: [] },
   'game:INTRO_COMPLETE': { next: null, effectTypes: [] },
-  'game:ROUND_ENDED': { next: 'postLevel', effectTypes: [] },
+  'game:ROUND_ENDED': { next: 'postLevel', effectTypes: ['ADVANCE_LEVEL'] },
   'game:RESULT_ACK': { next: null, effectTypes: [] },
   'game:TAP_RESTART': { next: null, effectTypes: [] },
   'game:TAP_EXIT': { next: null, effectTypes: [] },
@@ -219,13 +219,13 @@ describe('transition table — ROUND_ENDED guard branches', () => {
     )
   }
 
-  it('success on a non-final level → postLevel (R-7.2)', () => {
+  it('success on a non-final level → postLevel + advance level (R-7.2)', () => {
     const result = roundEnded('success', 1, 0)
     expect(result.next).toBe('postLevel')
-    expect(result.effects).toEqual([])
+    expect(result.effects).toEqual([{ type: 'ADVANCE_LEVEL' }])
   })
 
-  it('success on the final level → victory (R-7.4, Q-1)', () => {
+  it('success on the final level → victory, no advance (R-7.4, Q-1)', () => {
     const result = roundEnded('success', 10, 0)
     expect(result.next).toBe('victory')
     expect(result.effects).toEqual([])

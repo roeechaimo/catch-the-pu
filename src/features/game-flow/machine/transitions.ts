@@ -17,6 +17,7 @@ import type {
 export type TransitionEffect =
   | { readonly type: 'START_ROUND'; readonly levelId: LevelId }
   | { readonly type: 'INCREMENT_STRIKES'; readonly levelId: LevelId }
+  | { readonly type: 'ADVANCE_LEVEL' }
   | { readonly type: 'RESET_PROGRESS' }
   | { readonly type: 'START_TIMER' }
   | { readonly type: 'SET_LOAD_ERROR'; readonly value: boolean }
@@ -201,7 +202,11 @@ export const transitionTable = {
       if (outcomeIs(ev.outcome, 'success')) {
         return ctx.isFinal
           ? { next: 'victory', phase: 'idle', effects: [] }
-          : { next: 'postLevel', phase: 'roundEnd', effects: [] }
+          : {
+              next: 'postLevel',
+              phase: 'roundEnd',
+              effects: [{ type: 'ADVANCE_LEVEL' }],
+            }
       }
       const failure = failureDestination(ctx)
       return {
