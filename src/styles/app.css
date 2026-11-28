@@ -323,6 +323,22 @@ button:focus-visible { outline: 3px solid #fff2a5; outline-offset: 3px; }
 }
 
 .game-hud { display: grid; justify-items: center; gap: 8px; }
+.game-hud-status { display: flex; align-items: center; gap: 8px; }
+.attempts-remaining {
+  border: 1px solid #785b36;
+  border-radius: 9px;
+  padding: 5px 9px;
+  background: #fff6d7;
+  color: #503619;
+  font-size: .9rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.attempts-remaining[data-low="true"] {
+  border-color: #8f4133;
+  background: #ffded2;
+  color: #6a281e;
+}
 .drag-instruction {
   border-radius: 30px;
   padding: 3px 12px;

@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { DraggablePooPiece } from '../components/DraggablePooPiece'
+import { AttemptsRemaining } from '../components/AttemptsRemaining'
 import { CountdownTimer } from '../components/CountdownTimer'
 import { pooPieceStyle } from '../components/PooPiece'
 import { RoundYard } from '../components/RoundYard'
@@ -33,7 +34,10 @@ export function GameScreen() {
       binRef={binRef}
       hud={
         <div className="game-hud">
-          <CountdownTimer />
+          <div className="game-hud-status">
+            <CountdownTimer />
+            <AttemptsRemaining />
+          </div>
           {collectedCount === 0 && <p className="drag-instruction">גרור את הקקי לפח</p>}
         </div>
       }

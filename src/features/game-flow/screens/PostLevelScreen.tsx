@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { AttemptsRemaining } from '../components/AttemptsRemaining'
 import { ClockGlyph } from '../components/ClockGlyph'
 import { OutcomeGlyph } from '../components/OutcomeGlyph'
 import { PooGlyph } from '../components/PooGlyph'
@@ -35,6 +36,8 @@ export function PostLevelScreen() {
         <bdi data-testid="post-level-seconds">{formatRoundTime(seconds)}</bdi>
         <OutcomeGlyph outcome={variant} size={35} />
       </div>
+
+      {variant === 'failure' && <AttemptsRemaining />}
 
       <div className="result-score">
         <bdi data-testid="post-level-collected">{collected}</bdi>

@@ -188,7 +188,7 @@ The Post-Level (result) screen has **two variants** sharing the same layout. In 
 | :-- | :---------- |
 | R-6.6 | The destination depends on the result and level or strike count (R-7.1–R-7.4). |
 | R-6.7 | **No user click** (Q-4): both Post-Level variants **auto-advance after 3 seconds**, with the result displayed without animation. |
-| R-6.8 | The store records the attempt outcome at settlement and increments strikes once per failure. The Post-Level screen displays the frozen result. |
+| R-6.8 | The store records the attempt outcome at settlement and increments strikes once per failure. The Post-Level screen displays the frozen result. During gameplay, show remaining attempts including the current attempt. After each failure, show the remaining count after deducting that attempt, down to zero. |
 
 ---
 

@@ -264,6 +264,9 @@ export function createGameFlowStore(): StoreApi<GameFlowStore> {
 export const selectStrikeCount = (state: GameFlowStore): number =>
   state.strikesByLevel[state.currentLevel] ?? 0
 
+export const selectAttemptsRemaining = (state: GameFlowStore): number =>
+  Math.max(0, 1 + STRIKE_LIMIT - selectStrikeCount(state))
+
 export const selectIsFinalLevel = (state: GameFlowStore): boolean =>
   isFinalLevel(state.currentLevel)
 

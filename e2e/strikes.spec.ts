@@ -9,19 +9,26 @@ async function gotoLevels(page: Page): Promise<void> {
   await expect(page.locator('[data-testid="levels-screen"]')).toBeVisible()
 }
 
-async function failRound(page: Page): Promise<void> {
+async function failRound(page: Page, attempts: number): Promise<void> {
   await page.locator('[data-testid="level-1"]').click()
   await expect(page.locator('[data-testid="pre-game-screen"]')).toBeVisible()
   await page.evaluate(() => {
     const store = (window as unknown as Record<string, unknown>).__gameFlowStore as {
-      getState: () => {
-        dispatch: (e: { type: string }) => void
-        settleRound: (o: 'failure') => void
-      }
+      getState: () => { dispatch: (e: { type: string }) => void }
     }
     store.getState().dispatch({ type: 'INTRO_COMPLETE' })
+  })
+  const counter = page.getByTestId('attempts-remaining')
+  await expect(counter).toHaveText(`ניסיונות שנותרו: ${attempts}`)
+
+  await page.evaluate(() => {
+    const store = (window as unknown as Record<string, unknown>).__gameFlowStore as {
+      getState: () => { settleRound: (o: 'failure') => void }
+    }
     store.getState().settleRound('failure')
   })
+  await expect(page.getByTestId('post-level-screen').getByTestId('attempts-remaining'))
+    .toHaveText(`ניסיונות שנותרו: ${attempts - 1}`)
 }
 
 test.describe('strikes path (AC-10)', () => {
@@ -31,7 +38,7 @@ test.describe('strikes path (AC-10)', () => {
     await gotoLevels(page)
 
     for (let i = 0; i < 6; i += 1) {
-      await failRound(page)
+      await failRound(page, 7 - i)
       await expect(page.locator('[data-testid="post-level-screen"]')).toBeVisible()
       await page.evaluate(() => {
         const store = (window as unknown as Record<string, unknown>).__gameFlowStore as {
@@ -42,7 +49,7 @@ test.describe('strikes path (AC-10)', () => {
       await expect(page.locator('[data-testid="levels-screen"]')).toBeVisible({ timeout: 5_000 })
     }
 
-    await failRound(page)
+    await failRound(page, 1)
     await expect(page.getByTestId('post-level-title')).toHaveText('נפסלת')
     await expect(page.locator('[data-testid="post-game-title"]')).toBeVisible()
     await expect(page.getByText('הפסדת')).toBeVisible()
@@ -51,6 +58,15 @@ test.describe('strikes path (AC-10)', () => {
     await expect(page.locator('[data-testid="levels-screen"]')).toBeVisible()
     await expect(page.locator('[data-testid="level-1"]')).toHaveAttribute('data-state', 'current')
 
+    await failRound(page, 7)
+    await page.evaluate(() => {
+      const store = (window as unknown as Record<string, unknown>).__gameFlowStore as {
+        getState: () => { dispatch: (e: { type: string }) => void }
+      }
+      store.getState().dispatch({ type: 'RESULT_ACK' })
+    })
+    await expect(page.getByTestId('levels-screen')).toBeVisible()
+
     await page.evaluate(() => {
       const store = (window as unknown as Record<string, unknown>).__gameFlowStore as {
         setState: (p: Record<string, unknown>) => void
@@ -58,7 +74,7 @@ test.describe('strikes path (AC-10)', () => {
       store.setState({ strikesByLevel: { 1: 6 } })
     })
 
-    await failRound(page)
+    await failRound(page, 1)
     await expect(page.getByTestId('post-level-title')).toHaveText('נפסלת')
     await expect(page.locator('[data-testid="post-game-title"]')).toBeVisible()
     await page.getByRole('button', { name: 'סיים' }).click()
