@@ -1,0 +1,22 @@
+.path {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  transform: translateX(-200%);
+}
+
+.pose {
+  position: absolute;
+  inset: 0 auto auto 0;
+  inline-size: clamp(63px, 18vw, 94px);
+  translate: -24% -86%;
+  transform-origin: 24% 86%;
+  filter: drop-shadow(0 3px 2px #47361354);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .path {
+    display: none;
+  }
+}

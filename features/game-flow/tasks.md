@@ -218,7 +218,7 @@ A (scaffold) ─→ B (machine/store + proof tests) ─→ C (screens) ─→ D 
 
 ### T-E1 — Build the `DogAnimation` CSS keyframe timeline
 
-- **Description:** Web Animations timeline in `components/DogAnimation.tsx` walks the dog along each piece location and times its reveal. Animate **only `transform`/`opacity`** — never `top/left/width/height` (design §4.7 hard rules). No animation libraries (design §6.2). Satisfies R-4.2, AC-4.
+- **Description:** Web Animations timeline in `components/DogAnimation.tsx` walks the dog onto an empty yard, then crouches and mounts a piece at each configured location. Animate **only `transform`/`opacity`** — never `top/left/width/height` (design §4.7 hard rules). No animation libraries (design §6.2). Satisfies R-4.2, AC-4.
 - **Verification:** Component test: the timeline ends and renders the intro message; `grep`/review confirms no animated `top/left/width/height` declarations; AC-4 visual check.
 
 ### T-E2 — Stagger `PooPiece` reveal via `animation-delay`

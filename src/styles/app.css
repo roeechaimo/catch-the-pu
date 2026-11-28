@@ -2,7 +2,7 @@
 
 @theme {
   --animate-fade-in: screen-in 180ms ease-out both;
-  --animate-poo-reveal: piece-in 230ms ease-out var(--reveal-delay, 0ms) both;
+  --animate-poo-reveal: piece-in 230ms ease-out both;
 }
 
 :root {
@@ -329,15 +329,6 @@ button:focus-visible { outline: 3px solid #fff2a5; outline-offset: 3px; }
   .yard-panel:hover .tap-hint { opacity: 0; }
 }
 
-.dog-path { position: absolute; inset: 0; pointer-events: none; }
-.dog-path .dog-art {
-  position: absolute;
-  top: 0;
-  left: 0;
-  translate: -20% -82%;
-  animation: dog-step 160ms ease-in-out infinite alternate;
-  filter: drop-shadow(0 3px 2px #47361354);
-}
 .speech-bubble {
   position: relative;
   border: 2px solid #594323;
@@ -412,10 +403,8 @@ button:focus-visible { outline: 3px solid #fff2a5; outline-offset: 3px; }
 @keyframes screen-in { from { opacity: .3; } to { opacity: 1; } }
 @keyframes piece-in { from { opacity: 0; scale: .45; } to { opacity: 1; scale: 1; } }
 @keyframes loading-slide { from { translate: -20% 0; } to { translate: 240% 0; } }
-@keyframes dog-step { from { transform: translateY(3px) rotate(-2deg); } to { transform: translateY(-2px) rotate(2deg); } }
 @keyframes tap-hint { from { translate: 4px 9px; } to { translate: 0 2px; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
-  .dog-path { display: none; }
 }

@@ -1,7 +1,6 @@
 import type { CSSProperties } from 'react'
 import type { PieceCoord } from '../store/level-config'
 import { PooGlyph } from './PooGlyph'
-import { DOG_DROP_STEP_MS, DOG_ENTER_MS } from './DogAnimation'
 
 export function pooPieceStyle(coord: { x: number; y: number }): CSSProperties {
   return {
@@ -16,23 +15,16 @@ export function PooPiece({
   size = 40,
   onCollect,
   hidden = false,
-  revealIndex,
 }: {
   coord: PieceCoord
   pieceId?: string
   size?: number
   onCollect?: () => void
   hidden?: boolean
-  revealIndex?: number
 }) {
-  const revealStyle: CSSProperties =
-    revealIndex !== undefined
-      ? { ['--reveal-delay' as string]: `${DOG_ENTER_MS + revealIndex * DOG_DROP_STEP_MS}ms` }
-      : {}
-
   const position = {
     'data-testid': pieceId ? `poo-piece-${pieceId}` : 'poo-piece',
-    style: { ...pooPieceStyle(coord), ...revealStyle, opacity: hidden ? 0 : 1 },
+    style: { ...pooPieceStyle(coord), opacity: hidden ? 0 : 1 },
   }
   const glyph = <PooGlyph size={size} mood="neutral" />
 

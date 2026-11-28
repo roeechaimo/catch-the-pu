@@ -137,7 +137,7 @@ Victory or Post-Game: "התחל מחדש" → Levels (level 1)
 | ID | Requirement |
 | :-- | :---------- |
 | R-4.1 | An **image of a trash can** is displayed at the **bottom** of the screen. |
-| R-4.2 | A **dog animates onto the screen** and **poops at a defined set of locations** on screen. The exact locations are determined by the level configuration. |
+| R-4.2 | The dog walks onto an empty lawn, pauses and crouches at each configured location, and deposits a piece there. Each piece appears at its own deposit. |
 | R-4.3 | The pre-game animation **must run to completion** before gameplay begins; the user cannot skip ahead past the point where poo locations are established (reduced-motion mode immediately reveals the placed pieces and still shows the three-second message). |
 | R-4.4 | After the dog finishes, the text **"יאלה מתחילים"** ("let's go, starting now") appears on screen. |
 | R-4.5 | **No user click** (Q-4): after the dog finishes and **"יאלה מתחילים"** has been displayed, the flow **automatically** transitions to the **Game screen** (§5.5) **3 seconds later**. The countdown must not start before this transition (Q-4). |

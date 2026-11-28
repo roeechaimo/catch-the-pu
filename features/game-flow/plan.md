@@ -273,7 +273,7 @@ Build in flow order; each screen is presentational + store-subscribing (dispatch
 | `screens/LoadingScreen.tsx` | Vertical order: loader (progress from image decoding) → "תפוס את הקקי" → dog image → trash-can image; auto-dispatch `ASSETS_READY`; `LOAD_TIMEOUT` error + retry (R-1.7) via a single timeout. |
 | `screens/InfoScreen.tsx` | ✅ done in Phase A (verify verbatim string). |
 | `screens/LevelsScreen.tsx` + `components/LevelsRoadMap.tsx`, `components/YouAreHereMarker.tsx` | Road with ascending numbers, marker on `currentLevel`, only current level dispatches `SELECT_LEVEL`. |
-| `screens/PreGameScreen.tsx` + `components/DogAnimation.tsx`, `PlayField.tsx`, `PooPiece.tsx`, `TrashCan.tsx` | Trash can at bottom; dog **walks in** via keyframes and **poops** at `pieceLocations[i]` (reveals `PooPiece`, via CSS `animation-delay`); dog timeline completion → "יאלה מתחילים" → single `setTimeout(3000)` → dispatch `INTRO_COMPLETE` (Q-4). |
+| `screens/PreGameScreen.tsx` + `components/DogAnimation.tsx`, `PlayField.tsx`, `PooPiece.tsx`, `TrashCan.tsx` | Trash can at bottom; dog **walks in** via keyframes and **poops** at `pieceLocations[i]` (mounts each `PooPiece` during the dog’s crouch); dog timeline completion → "יאלה מתחילים" → single `setTimeout(3000)` → dispatch `INTRO_COMPLETE` (Q-4). |
 | `screens/GameScreen.tsx` + `components/CountdownTimer.tsx` | Clock+timer at top, `TrashCan` at bottom with live count, renders the **same** `PooPiece` from the same store field. Native buttons collect pieces, and a non-interactive glove hints at the first pickup. RoundYard keeps the same field bounds across both phases. |
 | `screens/PostLevelScreen.tsx` | Single component, `variant: 'success' \| 'failure'` from `lastOutcome`; vertical order: title ("הצלחת"/"נפסלת") → clock + ✓/x (flex, logical order) → collected count → trash can with number; **auto-dispatch `RESULT_ACK` after 3 s** (Q-4 — no clicks, both variants). |
 | `screens/PostGameScreen.tsx` | Loss terminal. Order: title **"הפסדת"** → **sad** poo face → two buttons (R-8.2–R-8.4); "התחל מחדש" → `TAP_RESTART`, "סיים" → `TAP_EXIT`. |
@@ -295,7 +295,7 @@ Build in flow order; each screen is presentational + store-subscribing (dispatch
 
 | File | Responsibility |
 | :--- | :------------- |
-| `components/DogAnimation.tsx` | Web Animations transforms move the dog along the ordered piece coordinates. CSS reveal delays match its timeline. |
+| `components/DogAnimation.tsx` | Web Animations transforms move the dog along the ordered piece coordinates. Timed callbacks mount pieces during the crouches, and CSS animates each new piece. |
 | `components/PooPiece.tsx` | `opacity`/`scale` reveal transition, staggered purely by `animation-delay: calc(var(--i) * Xms)`. |
 | `screens/LoadingScreen.tsx` | Indeterminate `@keyframes spin/pulse` loader. |
 | Route transitions | View Transitions API where supported; fallback short CSS cross-fade on mount. No JS animation library. |
@@ -372,7 +372,7 @@ Everything (timer-zero, completion condition, pickup input) funnels through step
   `left: x * 100%`, `top: y * 100%`, `transform: translate(-50%, -50%)` (centering is a transform — compositor-safe, and direction-agnostic: percentages inside a `dir="rtl"` container still resolve against the box, and since we use `translate` for centering rather than `margin`, RTL mirroring cannot shift the piece).
 
 - **Generation:** `startRound(levelId)` produces exactly `LEVELS[i].target` piece locations **once** and stores them in `round.pieceLocations` (a deterministic seeded generator, or static arrays supplied by a content feature — the contract is "resolved once, at `startRound`, never recomputed").
-- **Reveal vs. place:** `PreGameScreen`'s only job is *revealing* piece *i* when the dog animation reaches keyframe *i* (`animation-delay` per index). Placement is always the data. `GameScreen` renders the identical component from the identical field → AC-5 holds by construction.
+- **Reveal vs. place:** `PreGameScreen`'s only job is *revealing* piece *i* when the dog crouches at location *i*. Placement is always the data. `GameScreen` renders the identical component from the identical field → AC-5 holds by construction.
 - Contract for gameplay feature: `PlayField` exposes `getPixelRect(coord, containerSize)` (or a `usePlayFieldMetrics()` hook) so hit-testing uses the same normalization math.
 
 ### 4.6 Effect execution ordering

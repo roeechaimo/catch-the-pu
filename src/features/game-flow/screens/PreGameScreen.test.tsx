@@ -31,7 +31,7 @@ function mount(store: StoreApi<GameFlowStore>) {
 
 function finishDog() {
   act(() => {
-    vi.advanceTimersByTime(1600)
+    vi.advanceTimersByTime(4200)
   })
 }
 
@@ -60,30 +60,53 @@ describe('PreGameScreen (R-4.1–R-4.6, AC-4)', () => {
     expect(active?.container.querySelector('[data-testid="dog-animation"]')).not.toBeNull()
   })
 
-  it('renders one PooPiece per pieceLocation from the store (R-4.6, AC-5)', () => {
+  it('starts with clean grass and reveals each deposited piece in order', () => {
     const store = goToPreGame()
     mount(store)
 
-    const round = store.getState().round
-    expect(round).not.toBeNull()
+    const pieceLocations = store.getState().round?.pieceLocations
+    const pieceIds = () => Array.from(
+      active?.container.querySelectorAll<HTMLElement>('[data-testid^="poo-piece-"]') ?? [],
+      (piece) => piece.dataset.testid,
+    )
+    expect(pieceIds()).toEqual([])
 
-    const pieces = active?.container.querySelectorAll('[data-testid^="poo-piece-"]')
-    expect(pieces?.length).toBe(round?.pieceLocations.length)
+    act(() => {
+      vi.advanceTimersByTime(1100)
+    })
+    expect(pieceIds()).toEqual([])
+
+    act(() => {
+      vi.advanceTimersByTime(100)
+    })
+    expect(pieceIds()).toEqual([`poo-piece-${pieceLocations?.[0]?.id}`])
+
+    act(() => {
+      vi.advanceTimersByTime(320)
+    })
+    expect(pieceIds()).toEqual(pieceLocations?.slice(0, 2).map(({ id }) => `poo-piece-${id}`))
+
+    finishDog()
+    expect(pieceIds()).toEqual(pieceLocations?.map(({ id }) => `poo-piece-${id}`))
   })
 
-  it('staggers piece reveal via animation-delay CSS variable (T-E2)', () => {
-    const store = goToPreGame()
-    mount(store)
-
-    const pieces = Array.from(
-      active?.container.querySelectorAll<HTMLElement>('[data-testid^="poo-piece-"]') ?? [],
+  it('reveals the pieces together if the player prefers reduced motion', () => {
+    const matchMedia = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const matchMediaMock = vi.spyOn(window, 'matchMedia').mockReturnValue(
+      Object.defineProperty(matchMedia, 'matches', { value: true }),
     )
-    expect(pieces.length).toBeGreaterThan(1)
+    try {
+      const store = goToPreGame()
+      mount(store)
+      act(() => {
+        vi.advanceTimersByTime(0)
+      })
 
-    pieces.forEach((p, i) => {
-      expect(p.className).toContain('animate-poo-reveal')
-      expect(p.style.getPropertyValue('--reveal-delay')).toBe(`${420 + i * 108}ms`)
-    })
+      expect(active?.container.querySelectorAll('[data-testid^="poo-piece-"]')).toHaveLength(8)
+      expect(active?.container.querySelector('[data-testid="pre-game-copy"]')).not.toBeNull()
+    } finally {
+      matchMediaMock.mockRestore()
+    }
   })
 
   it('shows "יאלה מתחילים" after the dog finishes and auto-advances after 3000ms (AC-4)', () => {

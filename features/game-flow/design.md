@@ -165,7 +165,7 @@ GameFlowStore {
 **Solution — generate once, render twice:**
 
 1. When `startRound(levelId)` fires (entering Pre-game), piece coordinates are resolved **once** from `level-config` (deterministic seeded generation or static per-level arrays) and written into `round.pieceLocations`.
-2. `PreGameScreen` renders the dog animation and, as the animation *reaches each keyframe*, reveals a `PooPiece` at `pieceLocations[i]`. The animation's job is *revealing*, not *placing* — placement is data.
+2. `PreGameScreen` renders the dog animation and, mounts each `PooPiece` at its configured coordinates when the dog crouches there.
 3. On transition to Game, `GameScreen` renders the **same `PooPiece` component at the same coordinates** from the same store field. Zero re-computation, zero drift.
 4. Coordinates are stored as **normalized units** (0–1 relative to the play-field container), converted to pixels at render time. This makes the invariant hold across mobile/desktop viewport sizes (NFR-3) without per-breakpoint regeneration — a second, free correctness win.
 
@@ -252,8 +252,8 @@ Constraint: **Speed & Performance are project priorities #1 and #2.** Strategy: 
 | Animation | Location | Technique | Rationale |
 | :-------- | :------- | :-------- | :------- |
 | Loading progress indicator | Loading | Decoded art updates a progress bar; CSS sweep while progress is unknown | Progress reflects ready assets |
-| Dog enters & poops (R-4.2) | Pre-game | Web Animations transform keyframes follow the same ordered positions as piece reveals | Compositor-driven; JS only schedules phase boundaries |
-| Poo piece reveal | Pre-game | CSS `opacity`/`scale` transition, staggered via `animation-delay` per piece index | No per-piece JS timer; one CSS rule drives all |
+| Dog enters & poops (R-4.2) | Pre-game | Web Animations walk and crouch keyframes visit the configured positions in order | Compositor-driven; JS only schedules phase boundaries |
+| Poo piece reveal | Pre-game | CSS `opacity` and `scale` animation starts when each piece mounts | One scheduled callback per deposit |
 | "יאלה מתחילים" fade-in | Pre-game | Speech bubble is rendered after the dog timeline | — |
 | Hand/palm cursor lift (R-5.5) | Game | Decorative CSS-animated glove and native piece buttons | Pointer, touch, and keyboard share collection |
 | Screen transitions | Except Post-Level | Short CSS fade on mount | Post-Level appears with no animation |
@@ -269,7 +269,7 @@ Constraint: **Speed & Performance are project priorities #1 and #2.** Strategy: 
 
 ```
 enter preGame (route /play, phase='preGame')
-  └─ Web Animations: dog enters → poops at pieceLocations[i] (reveals PooPiece i via stagger)
+  └─ Web Animations: dog enters → poops at pieceLocations[i] (mounts PooPiece i during the crouch)
        └─ dog timeline ends → show "יאלה מתחילים"
             └─ setTimeout(3000ms, Q-4 — auto-advance 3 s, no clicks) → dispatch INTRO_COMPLETE
                  └─ FSM: screen='game', phase='playing'; start countdown; gameplay input enabled

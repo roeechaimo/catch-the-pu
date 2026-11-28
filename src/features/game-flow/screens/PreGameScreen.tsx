@@ -13,6 +13,7 @@ export function PreGameScreen() {
   const dispatch = useGameFlowDispatch()
   const pieceLocations = useGameFlow((s) => s.round?.pieceLocations ?? EMPTY_PIECES)
 
+  const [depositedCount, setDepositedCount] = useState(0)
   const [showCopy, setShowCopy] = useState(false)
 
   const handleDogDone = useCallback(() => {
@@ -31,10 +32,10 @@ export function PreGameScreen() {
 
   return (
     <RoundYard hud={showCopy && <p data-testid="pre-game-copy" className="speech-bubble">{PRE_GAME_COPY}</p>}>
-      {pieceLocations.map((coord, i) => (
-        <PooPiece key={coord.id} coord={coord} pieceId={coord.id} revealIndex={i} />
+      {pieceLocations.slice(0, depositedCount).map((coord) => (
+        <PooPiece key={coord.id} coord={coord} pieceId={coord.id} />
       ))}
-      <DogAnimation pieces={pieceLocations} onDone={handleDogDone} />
+      <DogAnimation pieces={pieceLocations} onDrop={setDepositedCount} onDone={handleDogDone} />
     </RoundYard>
   )
 }

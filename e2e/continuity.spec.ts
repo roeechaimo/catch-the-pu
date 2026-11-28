@@ -1,7 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
 
-const TEST_QS = '?test=1'
-
 interface Box {
   id: string
   cx: number
@@ -27,8 +25,8 @@ async function capturePieceCenters(page: Page): Promise<Box[]> {
   })
 }
 
-async function navigateToGame(page: Page): Promise<void> {
-  await page.goto(`/${TEST_QS}`)
+async function navigateToIntro(page: Page): Promise<void> {
+  await page.goto('/')
   await expect(page.locator('[data-testid="info-screen"]')).toBeVisible({ timeout: 5_000 })
   await page.getByRole('button', { name: 'התחל' }).click()
   await expect(page.locator('[data-testid="levels-screen"]')).toBeVisible()
@@ -38,24 +36,17 @@ async function navigateToGame(page: Page): Promise<void> {
 
 test.describe('continuity (AC-5)', () => {
   test('pre-game piece boxes match game-screen boxes within 0.5px', async ({ page }) => {
-    await navigateToGame(page)
+    await navigateToIntro(page)
 
-    await expect(page.locator('[data-testid^="poo-piece-"]').first()).toBeVisible({
-      timeout: 5_000,
-    })
-
+    const intro = page.getByTestId('pre-game-screen')
+    const pieces = intro.getByTestId(/^poo-piece-/)
+    await expect(pieces).toHaveCount(0)
+    await expect(pieces.first()).toBeVisible()
+    await expect(intro.getByTestId('pre-game-copy')).toBeVisible({ timeout: 8_000 })
+    await expect(pieces).toHaveCount(8)
     const preGameBoxes = await capturePieceCenters(page)
-    expect(preGameBoxes.length).toBeGreaterThan(0)
 
-    await page.evaluate(() => {
-      const store = (window as unknown as Record<string, unknown>).__gameFlowStore as {
-        getState: () => { dispatch: (e: { type: string }) => void }
-      }
-      store.getState().dispatch({ type: 'INTRO_COMPLETE' })
-    })
-
-    await expect(page.locator('[data-testid="game-screen"]')).toBeVisible({ timeout: 5_000 })
-
+    await expect(page.getByTestId('game-screen')).toBeVisible()
     const gameBoxes = await capturePieceCenters(page)
     expect(gameBoxes.length).toBe(preGameBoxes.length)
 

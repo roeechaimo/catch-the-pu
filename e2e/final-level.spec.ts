@@ -20,7 +20,7 @@ test.describe('final level victory (AC-11)', () => {
     await page.locator('[data-testid="level-12"]').click()
     await expect(page.locator('[data-testid="pre-game-screen"]')).toBeVisible()
 
-    await expect(page.getByTestId('game-screen')).toBeVisible({ timeout: 10_000 })
+    await expect(page.getByTestId('game-screen')).toBeVisible({ timeout: 15_000 })
     const pieces = page.getByRole('button', { name: 'אסוף חתיכת קקי' })
     await expect(pieces).toHaveCount(26)
     for (let i = 0; i < 26; i += 1) {
