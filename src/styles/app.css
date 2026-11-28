@@ -302,7 +302,15 @@ button:focus-visible { outline: 3px solid #fff2a5; outline-offset: 3px; }
   filter: drop-shadow(0 3px 1px #3c3a1857);
   transition: scale 120ms, filter 120ms;
 }
-.play-piece--collectible { pointer-events: auto; cursor: pointer; touch-action: manipulation; }
+.yard-panel[data-testid="game-screen"] {
+  --glove-cursor: url('../features/game-flow/art/glove-cursor.png') 3 3;
+  cursor: var(--glove-cursor), auto;
+}
+.play-piece--collectible {
+  pointer-events: auto;
+  cursor: var(--glove-cursor), pointer;
+  touch-action: manipulation;
+}
 .play-piece--collectible:hover .poo-art,
 .play-piece--collectible:focus-visible .poo-art {
   scale: 1.11;
@@ -315,6 +323,10 @@ button:focus-visible { outline: 3px solid #fff2a5; outline-offset: 3px; }
   z-index: 1;
   translate: 4px 6px;
   animation: tap-hint 1.1s ease-in-out infinite alternate;
+}
+
+@media (hover: hover) {
+  .yard-panel:hover .tap-hint { opacity: 0; }
 }
 
 .dog-path { position: absolute; inset: 0; pointer-events: none; }
