@@ -207,8 +207,8 @@ Routes ↔ FSM states mapping:
 | preGame | `INTRO_COMPLETE` | — | game | `tick` starts |
 | game | `ROUND_ENDED` | success | postLevel | freeze result snapshot |
 | game | `ROUND_ENDED` | failure | postLevel | freeze result snapshot; increment this level’s strikes |
-| postLevel | `RESULT_ACK` (3 s) | success on level 10 | victory | — |
-| postLevel | `RESULT_ACK` (3 s) | success on levels 1–9 | levels | advance `currentLevel` |
+| postLevel | `RESULT_ACK` (3 s) | success on level 12 | victory | — |
+| postLevel | `RESULT_ACK` (3 s) | success on levels 1–11 | levels | advance `currentLevel` |
 | postLevel | `RESULT_ACK` (3 s) | failure with `strikes > 6` | postGame | — |
 | postLevel | `RESULT_ACK` (3 s) | failure with `strikes ≤ 6` | levels | retain `currentLevel` |
 | postGame | `TAP_RESTART` | — | levels | `resetProgress()` (R-8.9) |
@@ -281,7 +281,7 @@ The countdown **must not start** before `INTRO_COMPLETE` — otherwise the playe
 
 - **Strike increment (R-9.2):** exactly one place — the `game → postLevel (failure)` transition in the FSM performs `strikesByLevel[levelId] += 1`. The Post-Level screen *displays* outcome but never mutates strikes.
 - **Post-Game (loss) trigger (R-8.1/8.2):** guard `strikesByLevel[levelId] > 6` evaluated on **RESULT_ACK**, after settlement has counted the strike. Interpretation: a user has **6 strikes**; a 7th failure exceeds the limit ⇒ `> 6` fires → `/postgame` (`הפסדת`). The verbatim info copy ("עד 6 פעמים") and this constant live in one shared `STRIKE_LIMIT` constant (`= 6`) to keep code and copy provably aligned.
-- **Victory trigger (R-8.5, Q-1):** guard `isFinalLevel(levelId) && outcome === 'success'` on the success path of **RESULT_ACK** → `/victory` (`ניצחת!`). "Final level" is derived from `LEVELS.length === 10` (single source for level count, spec §5.10).
+- **Victory trigger (R-8.5, Q-1):** guard `isFinalLevel(levelId) && outcome === 'success'` on the success path of **RESULT_ACK** → `/victory` (`ניצחת!`). "Final level" is derived from `LEVELS.length === 12` (single source for level count, spec §5.10).
 - **Restart (R-8.3a/8.7/8.9):** `resetProgress()` zeroes `strikesByLevel`, sets `currentLevel = 1`, then navigates to `/levels` — identical on both terminal screens.
 - **Exit (R-8.3b):** navigate to `/info`. Start on Info resets the completed run before opening Levels. Both terminal screens use the same controls.
 
@@ -309,10 +309,12 @@ The countdown **must not start** before `INTRO_COMPLETE` — otherwise the playe
 | 8   | 20 | 20 s |
 | 9   | 22 | 20 s |
 | 10  | 24 | 20 s |
+| 11  | 24 | 16 s |
+| 12  | 26 | 16 s |
 
 - `completionCondition` — passes when `collectedCount` reaches the level's **target** (all `target` pieces collected, spec §5.10 / Q-6). The round-end watcher uses this target.
 - `pieceLocations: readonly PieceCoord[]` (normalized; drives both Pre-game reveal and Game rendering — §4.3). The **contract** is: a round generates exactly `target` locations once, at `startRound`. The exact coordinate *content* is a level-design concern (spec Non-Goals) — generated deterministically (seeded) or supplied by a content feature; the flow only guarantees the count and generate-once semantics.
-- `isFinalLevel` derivation — `levelId === LEVELS.length` (10).
+- `isFinalLevel` derivation — `levelId === LEVELS.length` (12).
 
 The flow feature owns the *contract shape*; level *content* is fixed by the spec (§5.10) for counts/times, with coordinate content left to level design. This keeps game-flow decoupled from detailed level authoring (spec Non-Goals).
 
@@ -367,7 +369,7 @@ The flow feature owns the *contract shape*; level *content* is fixed by the spec
 Review the implemented screens and transitions against these points:
 
 1. Hybrid FSM-over-routes decision (§3.1) and single-route Pre-game+Game choice (§4.4).
-2. The resolved product decisions are reflected as documented in spec §8: strike boundary `> 6` (Q-2), `ניצחת!` victory copy (Q-3), 3 s auto-advance with no clicks (Q-4), 10-level table (Q-6).
+2. The resolved product decisions are reflected as documented in spec §8: strike boundary `> 6` (Q-2), `ניצחת!` victory copy (Q-3), 3 s auto-advance with no clicks (Q-4), 12-level table (Q-6).
 3. Zero-new-dependencies stance (§6.2).
 4. Flow-chart reconciliation — this design and spec §5.0 follow the supplied reference flow with the clarified seventh-failure boundary.
 

@@ -360,12 +360,12 @@ describe('terminal screens (R-8)', () => {
 
   it('victory appears on success at the final level and offers the same exits', () => {
     const store = makeStore()
-    advanceToLevel(store, 10)
+    advanceToLevel(store, 12)
 
-    expect(store.getState().currentLevel).toBe(10)
+    expect(store.getState().currentLevel).toBe(12)
     expect(store.getState().screen).toBe('levels')
 
-    enterActiveRound(store, 10)
+    enterActiveRound(store, 12)
     store.getState().settleRound('success')
     expect(store.getState().screen).toBe('postLevel')
     store.getState().dispatch({ type: 'RESULT_ACK' })

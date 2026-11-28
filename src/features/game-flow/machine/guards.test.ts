@@ -26,13 +26,14 @@ describe('strikeLimitExceeded', () => {
 })
 
 describe('isFinalLevel', () => {
-  it('recognises level 10 as final on the real config', () => {
-    expect(LEVELS).toHaveLength(10)
-    expect(isFinalLevel(10)).toBe(true)
+  it('recognises level 12 as final on the real config', () => {
+    expect(LEVELS).toHaveLength(12)
+    expect(isFinalLevel(12)).toBe(true)
   })
 
-  it('does not treat level 9 as final', () => {
-    expect(isFinalLevel(9)).toBe(false)
+  it('keeps the preceding levels non-final', () => {
+    expect(isFinalLevel(10)).toBe(false)
+    expect(isFinalLevel(11)).toBe(false)
   })
 })
 

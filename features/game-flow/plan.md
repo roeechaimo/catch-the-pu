@@ -48,7 +48,7 @@ src/
 │   │   └── guards.ts                # isFinalLevel, strikeLimitExceeded, outcome guards
 │   ├── store/
 │   │   ├── game-flow.store.ts       # Single root Zustand store (create<T> + actions)
-│   │   ├── level-config.ts          # Level contract — 10 levels (spec §5.10)
+│   │   ├── level-config.ts          # Level contract — 12 levels (spec §5.10)
 │   │   └── router-adapter.ts        # Subscribes store→router.navigate; history validation
 │   ├── screens/
 │   │   ├── LoadingScreen.tsx
@@ -102,7 +102,7 @@ interface PieceCoord {                        // NORMALIZED 0–1 relative to pl
 
 interface LevelConfig {
   readonly id: LevelId;
-  readonly timeLimitMs: number;               // spec §5.10: 30_000 for L1–3, 20_000 for L4–10
+  readonly timeLimitMs: number;               // spec §5.10: 30_000 for L1–3, 20_000 for L4–10, 16_000 for L11–12
   readonly target: number;                    // poo pieces to collect to pass (spec §5.10)
   readonly completionCondition: { readonly type: 'collectAll'; readonly target: number };
 }
@@ -110,7 +110,7 @@ interface LevelConfig {
 const STRIKE_LIMIT = 6;                       // shared by guard AND Hebrew copy builder (risk #5)
 ```
 
-- Export `LEVELS: readonly LevelConfig[]` with the **10 levels fixed by spec §5.10** (targets 8/10/12/12/14/16/18/20/22/24; times 30s for L1–3, 20s for L4–10) and helpers `getLevel(id)`, `isFinalLevel(id)` — level count derived **only** from `LEVELS.length` (10).
+- Export `LEVELS: readonly LevelConfig[]` with the **12 levels fixed by spec §5.10** (targets 8/10/12/12/14/16/18/20/22/24/24/26; times 30s for L1–3, 20s for L4–10, 16s for L11–12) and helpers `getLevel(id)`, `isFinalLevel(id)` — level count derived **only** from `LEVELS.length` (12).
 - `completionCondition` (`collectAll`) is consumed by the round-end watcher (Phase D: success when `collectedCount` reaches `target`). `startRound` generates exactly `target` normalized `pieceLocations`.
 - Representative level-config snippet (values from spec §5.10):
 
@@ -121,6 +121,8 @@ const STRIKE_LIMIT = 6;                       // shared by guard AND Hebrew copy
     { id: 3,  timeLimitMs: 30_000, target: 12, completionCondition: { type: 'collectAll', target: 12 } },
     { id: 4,  timeLimitMs: 20_000, target: 12, completionCondition: { type: 'collectAll', target: 12 } },
     /* … 5–10 (14/16/18/20/22/24 at 20 s) … */
+    { id: 11, timeLimitMs: 16_000, target: 24, completionCondition: { type: 'collectAll', target: 24 } },
+    { id: 12, timeLimitMs: 16_000, target: 26, completionCondition: { type: 'collectAll', target: 26 } },
   ] satisfies readonly LevelConfig[];
   ```
 
@@ -256,7 +258,7 @@ Design rules to hold during implementation:
 | `src/features/game-flow/machine/guards.ts` | `isFinalLevel`, `strikeLimitExceeded(strikes)` (`> STRIKE_LIMIT`), `successWinsTie` policy hook. |
 | `src/features/game-flow/machine/transitions.ts` | Full transition table per design §4.4 + exhaustiveness assertion (§2.4). Side effects expressed as descriptors executed by `dispatch`. |
 | `src/features/game-flow/store/game-flow.store.ts` | Complete all actions: `dispatch` runs table → applies state + effects; `startRound` generates/copies `pieceLocations` from `level-config`; `resetProgress`; strike increment **only** on the `game → postLevel(failure)` transition; `settleRound` write-once. |
-| `src/features/game-flow/store/level-config.ts` | 10 concrete levels per spec §5.10 (targets + time limits) with a deterministic location generator producing exactly `target` normalized coords. |
+| `src/features/game-flow/store/level-config.ts` | 12 concrete levels per spec §5.10 (targets + time limits) with a deterministic location generator producing exactly `target` normalized coords. |
 | `src/features/game-flow/store/router-adapter.ts` | Navigate-on-screen-change + `syncFromRoute`. |
 | Tests: `src/features/game-flow/machine/transitions.test.ts`, `.../store/game-flow.store.test.ts` | See §5. |
 
@@ -306,7 +308,7 @@ Build in flow order; each screen is presentational + store-subscribing (dispatch
 | Task | Files |
 | :--- | :---- |
 | Strike path end-to-end: `ROUND_ENDED(failure)` increments strikes and opens Post-Level; `RESULT_ACK` routes to Post-Game if strikes exceed 6. | verify in `transitions.ts` + integration test |
-| Victory path: success on level 10 → Post-Level → `RESULT_ACK` → Victory (R-7.4) | same |
+| Victory path: success on level 12 → Post-Level → `RESULT_ACK` → Victory (R-7.4) | same |
 | Restart/exit semantics on both terminal screens: `resetProgress()` on restart only; "סיים" keeps state (design §4.9) | store test |
 | Full E2E suite | `e2e/game-flow.spec.ts` (see §5) |
 | Dead-end audit | Script/table-driven test asserting every `(screen, event)` legal row reaches a screen with ≥1 outgoing row (AC-14) |
@@ -386,11 +388,11 @@ When a transition produces multiple effects (e.g. `ROUND_ENDED` → `INCREMENT_S
 | File | Coverage |
 | :--- | :------- |
 | `machine/transitions.test.ts` | **Exhaustive table coverage:** iterate every `Screen × EventType` pair; assert the produced `next`/`effects` against an expected-matrix literal — a missing or extra row fails the test even if types were loosened. Include: every row of design §4.4; illegal pairs → `next: null`; every outcome routes to Post-Level; verify terminal and Levels branches on `RESULT_ACK`. |
-| `machine/guards.test.ts` | Boundary: `strikeLimitExceeded(6) === false`, `(7) === true`; `isFinalLevel` on the real 10-level config (`isFinalLevel(10) === true`, `isFinalLevel(9) === false`). |
+| `machine/guards.test.ts` | Boundary: `strikeLimitExceeded(6) === false`, `(7) === true`; `isFinalLevel` on the real 12-level config (`isFinalLevel(12) === true`, `isFinalLevel(11) === false`). |
 | `store/game-flow.store.test.ts` | **`settleRound` race:** call `settleRound('failure')` then `settleRound('success')` synchronously → outcome stays `'failure'`, only one `ROUND_ENDED` recorded, second is a warned no-op; reverse order → `'success'`. Also: `tick` no-op outside `playing`; strike increment happens exactly once per failed round; `resetProgress` zeroes strikes + level. |
 | `store/continuity.test.ts` | `startRound(id)` generates exactly `LEVELS[id].target` piece locations; the pre-game reveal index and the game-render input reference the same stored coords (AC-5 at the data layer). |
 | `store/router-adapter.test.ts` | Fake router: screen change issues correct `to`/`replace`; `syncFromRoute('/play')` while `screen='levels'` redirects to `/levels` (risk #3). |
-| `store/level-config.test.ts` | The 10 levels match spec §5.10 exactly (targets 8/10/12/12/14/16/18/20/22/24; times 30s L1–3, 20s L4–10); `LEVELS.length === 10`. |
+| `store/level-config.test.ts` | The 12 levels match spec §5.10 exactly (targets 8/10/12/12/14/16/18/20/22/24/24/26; times 30s L1–3, 20s L4–10, 16s L11–12); `LEVELS.length === 12`. |
 | `hooks/useCountdown.test.ts` (vitest + happy-dom, fake timers) | 250 ms cadence; stops on phase change; StrictMode double-invoke → single interval; `visibilitychange` corrective tick. |
 
 **Dead-end audit test:** derive the reachable-screen graph from the transition table and assert every reachable screen has ≥ 1 outgoing row with `next !== null` (AC-14, machine-checked).
@@ -403,7 +405,7 @@ When a transition produces multiple effects (e.g. `ROUND_ENDED` → `INCREMENT_S
 | `e2e/dead-end.spec.ts` (**AC-14**) | Table-driven walkthrough: for each screen, enumerate visible interactive elements, assert ≥1 yields a new legal screen; cover both Post-Level variants (force success/failure via the dev-only store hook). |
 | `e2e/flow-happy.spec.ts` | Loading → auto Info → "התחל" → Levels → tap level 1 → pre-game → game → success → Post-Level auto-advances → Levels with marker on 2 (AC-1/2/3/9). |
 | `e2e/strikes.spec.ts` (**AC-10**) | Fail level 1 seven times via the dev-only store hook → seventh result → Post-Game `הפסדת` → "התחל מחדש" resets to level 1 → "סיים" returns to Info. |
-| `e2e/final-level.spec.ts` (**AC-11**) | Seed `currentLevel = 10`, succeed → Victory `ניצחת!`. |
+| `e2e/final-level.spec.ts` (**AC-11**) | Seed `currentLevel = 12`, succeed → Victory `ניצחת!`. |
 | `e2e/rtl.spec.ts` (**AC-13**) | Assert `document.dir === 'rtl'`; check ✓ sits on the expected side of the clock; no horizontal overflow at 375 px on every screen. |
 
 A dev build exposes the store for targeted setup when opened with `?test=1`. The happy path uses normal input and timing. Production builds omit the store hook, and configured timers stay the same in both builds.

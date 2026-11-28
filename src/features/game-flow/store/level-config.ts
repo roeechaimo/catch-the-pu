@@ -29,6 +29,8 @@ export const LEVELS: readonly LevelConfig[] = [
   { id: 8, timeLimitMs: 20_000, target: 20, completionCondition: { type: 'collectAll', target: 20 } },
   { id: 9, timeLimitMs: 20_000, target: 22, completionCondition: { type: 'collectAll', target: 22 } },
   { id: 10, timeLimitMs: 20_000, target: 24, completionCondition: { type: 'collectAll', target: 24 } },
+  { id: 11, timeLimitMs: 16_000, target: 24, completionCondition: { type: 'collectAll', target: 24 } },
+  { id: 12, timeLimitMs: 16_000, target: 26, completionCondition: { type: 'collectAll', target: 26 } },
 ]
 
 export function getLevel(levelId: LevelId): LevelConfig | undefined {

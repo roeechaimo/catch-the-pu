@@ -25,7 +25,7 @@ This file is the **single entry point** that tells an implementing agent *everyt
 
 - **Name:** `game-flow` — the complete 8-screen lifecycle of *catch-the-pu*:
   Loading → Info → Levels → Pre-game → Game → Post-Level → (Levels ∥ Post-Game on loss · Victory on win).
-- **Game:** Hebrew (RTL). Collect poo pieces into a trash can within a time limit, level by level, max 6 retries per level. 10 levels.
+- **Game:** Hebrew (RTL). Collect poo pieces into a trash can within a time limit, level by level, max 6 retries per level. 12 levels.
 - **Status:** The spec, design, plan, and tasks describe the implemented game flow and the verification targets.
 
 ---
@@ -55,7 +55,7 @@ These come straight from the product owner and are legally/UX-critical. Test for
 3. **Continuity invariant (AC-5)** — `round.pieceLocations` is resolved **once** at `startRound(levelId)` from `level-config` and rendered by the *same* `PooPiece` component on both Pre-game and Game screens. Normalized 0–1 coordinates; `left/top` percentages + `translate(-50%,-50%)` (compositor-safe and RTL-agnostic).
 4. **Exactly-one outcome (NFR-4)** — all round-end triggers funnel into write-once `settleRound(outcome)`. First writer wins; second is a dev-logged no-op. `phase='roundEnd'` stops the timer, making further triggers structurally impossible.
 5. **Strike accounting** — increments happen in exactly one place (the `game → postLevel(failure)` transition). The Post-Level result auto-advances to Post-Game at `strikes > 6`. Restart resets immediately. Exit returns to Info, where Start begins a fresh run.
-6. **Victory (AC-11)** — every success shows Post-Level for 3 s. Its auto-advance routes a level 10 win to Victory and advances intermediate wins to the next level.
+6. **Victory (AC-11)** — every success shows Post-Level for 3 s. Its auto-advance routes a level 12 win to Victory and advances intermediate wins to the next level.
 7. **Compositor-only animation** — animate only `transform`/`opacity` via CSS/Tailwind keyframes. **No animation library, no JS animation loop in the flow layer.** Zero new runtime dependencies (design §6.2).
 8. **RTL** — `dir="rtl"` `lang="he"` set once in `__root.tsx`. Ban physical `left/right/ml/mr` for layout (use Tailwind logical utilities `ms/me/ps/pe/start/end`). Exception: `PooPiece` absolute positioning per rule 3 (comment the exception).
 9. **Timer** — 250 ms `setInterval` → `store.tick`, gated to `phase==='playing'` (countdown never runs during the intro). Elapsed-time correction on interval, visibility changes, and pickups. StrictMode-idempotent start/stop.
@@ -96,12 +96,12 @@ All open questions have been resolved by the product owner and are encoded as co
 
 | # | Question | Resolution |
 | :-- | :-------- | :--------- |
-| Q-1 | When does the win (victory) screen appear? | Only after the **final level** (level 10) — success shows Post-Level, then Victory (R-7.4). |
+| Q-1 | When does the win (victory) screen appear? | Only after the **final level** (level 12) — success shows Post-Level, then Victory (R-7.4). |
 | Q-2 | Strike boundary vs. copy "עד 6 פעמים" | 6 retries per level; `strikes > 6` (the 7th failure) ends the level attempts and routes through Post-Level to Post-Game. `STRIKE_LIMIT=6` shared with the copy builder. |
 | Q-3 | Win title text | **`ניצחת!`** (verbatim, R-8.5). |
 | Q-4 | Advance mechanism for pre-game and Post-Level | **Auto-advance after 3 s**, no user clicks. Pre-game: after the dog-walk-and-poop animation. Post-Level: timer→`RESULT_ACK` (both success and failure variants). Loading: on assets ready. |
 | Q-5 | Level selection on the Levels screen | Current level auto-marked **"אתה כאן"** but **no auto-redirect** — the player taps the selected level to proceed. |
-| Q-6 | Pass conditions and timers | All ten targets and time limits are in spec §5.10. |
+| Q-6 | Pass conditions and timers | All twelve targets and time limits are in spec §5.10. |
 | Q-7 | Completion and zero observed together | A completed target wins the tie for previously accepted pickups (R-5.8). |
 
 ---

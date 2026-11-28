@@ -29,10 +29,10 @@ function goToPostGame(): StoreApi<GameFlowStore> {
 
 function goToVictory(): StoreApi<GameFlowStore> {
   const store = createGameFlowStore()
-  store.setState({ currentLevel: 10 })
+  store.setState({ currentLevel: 12 })
   store.getState().dispatch({ type: 'ASSETS_READY' })
   store.getState().dispatch({ type: 'TAP_START' })
-  store.getState().dispatch({ type: 'SELECT_LEVEL', levelId: 10 })
+  store.getState().dispatch({ type: 'SELECT_LEVEL', levelId: 12 })
   store.getState().dispatch({ type: 'INTRO_COMPLETE' })
   store.getState().settleRound('success')
   store.getState().dispatch({ type: 'RESULT_ACK' })
@@ -134,7 +134,7 @@ describe('PostGameScreen (loss, R-8.1a–R-8.4, AC-11, AC-12)', () => {
 })
 
 describe('VictoryScreen (win, R-8.5–R-8.8, AC-11, AC-12)', () => {
-  it('reaches victory on success at level 10', () => {
+  it('reaches victory on success at level 12', () => {
     const store = goToVictory()
     expect(store.getState().screen).toBe('victory')
   })

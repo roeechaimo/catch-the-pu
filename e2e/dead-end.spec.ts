@@ -82,9 +82,9 @@ async function gotoVictory(page: Page): Promise<void> {
     const store = (window as unknown as Record<string, unknown>).__gameFlowStore as {
       setState: (p: Record<string, unknown>) => void
     }
-    store.setState({ currentLevel: 10 })
+    store.setState({ currentLevel: 12 })
   })
-  await page.locator('[data-testid="level-10"]').click()
+  await page.locator('[data-testid="level-12"]').click()
   await expect(page.locator('[data-testid="pre-game-screen"]')).toBeVisible()
   await page.evaluate(() => {
     const store = (window as unknown as Record<string, unknown>).__gameFlowStore as {

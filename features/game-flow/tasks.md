@@ -82,11 +82,11 @@ A (scaffold) ─→ B (machine/store + proof tests) ─→ C (screens) ─→ D 
 
 > Goal: the entire design §4.4 transition table is executable, exhaustively typed, exhaustively unit-tested, and proven dead-end-free — **before any real UI is wired**. (Plan §3, Milestone B.)
 
-### T-B1 — Define domain types and the 10-level `level-config.ts`
+### T-B1 — Define domain types and the 12-level `level-config.ts`
 
-- **Description:** Create `src/features/game-flow/store/level-config.ts`: `LevelId`, `PieceCoord` (normalized 0–1), `LevelConfig` with `target` + `completionCondition: { type: 'collectAll'; target: number }` (per plan §2.1), `const STRIKE_LIMIT = 6` (shared by guard **and** Hebrew copy builder), and `LEVELS: readonly LevelConfig[]` with the **10 concrete levels** from spec §5.10 (targets 8/10/12/12/14/16/18/20/22/24; time limits 30 s for L1–L3, 20 s for L4–L10), plus helpers `getLevel(id)` and `isFinalLevel(id)` (level count derived **only** from `LEVELS.length`). Include a **deterministic** location generator that, given a level, yields exactly `target` normalized coords (a future level-content feature may supply richer layouts — the contract is "resolved once, at `startRound`", design §4.11).
+- **Description:** Create `src/features/game-flow/store/level-config.ts`: `LevelId`, `PieceCoord` (normalized 0–1), `LevelConfig` with `target` + `completionCondition: { type: 'collectAll'; target: number }` (per plan §2.1), `const STRIKE_LIMIT = 6` (shared by guard **and** Hebrew copy builder), and `LEVELS: readonly LevelConfig[]` with the **12 concrete levels** from spec §5.10 (targets 8/10/12/12/14/16/18/20/22/24/24/26; time limits 30 s for L1–L3, 20 s for L4–L10, 16 s for L11–L12), plus helpers `getLevel(id)` and `isFinalLevel(id)` (level count derived **only** from `LEVELS.length`). Include a **deterministic** location generator that, given a level, yields exactly `target` normalized coords (a future level-content feature may supply richer layouts — the contract is "resolved once, at `startRound`", design §4.11).
 - **Verification:**
-  - Unit test: `LEVELS.length === 10`; each level's `target`/`timeLimitMs` matches spec §5.10; the generator returns exactly `target` coords per level; `isFinalLevel(10) === true`, `isFinalLevel(9) === false`; `getLevel` returns each level.
+  - Unit test: `LEVELS.length === 12`; each level's `target`/`timeLimitMs` matches spec §5.10; the generator returns exactly `target` coords per level; `isFinalLevel(12) === true`, `isFinalLevel(11) === false`; `getLevel` returns each level.
   - `npx tsc --noEmit` → clean.
 
 ### T-B2 — Define the `GameFlowEvent` discriminated union
@@ -97,7 +97,7 @@ A (scaffold) ─→ B (machine/store + proof tests) ─→ C (screens) ─→ D 
 ### T-B3 — Implement pure guards in `guards.ts`
 
 - **Description:** Create `src/features/game-flow/machine/guards.ts`: `isFinalLevel(levelId)`, `strikeLimitExceeded(strikes)` → `strikes > STRIKE_LIMIT` (resolved Q-2 / R-9.2 / design §4.9: 6 retries, the 7th failure ends the level attempts), `outcomeIs(outcome, want)`, and the `successWinsTie` policy hook (resolved Q-7 / R-5.8 — encoded **once** here so flipping it stays a one-line change, design §4.6). Named functions only — never inline booleans in the table (plan §2.4).
-- **Verification:** `src/features/game-flow/machine/guards.test.ts`: `strikeLimitExceeded(6) === false`, `strikeLimitExceeded(7) === true`; `isFinalLevel(10) === true`, `isFinalLevel(9) === false` on the real 10-level config. `npx vitest run` → green.
+- **Verification:** `src/features/game-flow/machine/guards.test.ts`: `strikeLimitExceeded(6) === false`, `strikeLimitExceeded(7) === true`; `isFinalLevel(12) === true`, `isFinalLevel(11) === false` on the real 12-level config. `npx vitest run` → green.
 
 ### T-B4 — Implement the pure transition table (`transitions.ts`)
 
@@ -254,7 +254,7 @@ A (scaffold) ─→ B (machine/store + proof tests) ─→ C (screens) ─→ D 
 
 ### T-F2 — Victory final-level path test
 
-- **Description:** Integration test: `currentLevel = 10`, `ROUND_ENDED(success)` → Post-Level → `RESULT_ACK` → Victory (R-7.4, R-0.2b, resolved Q-1, AC-11); intermediate-level success → `postLevel` and `currentLevel` advances on exit (R-7.2).
+- **Description:** Integration test: `currentLevel = 12`, `ROUND_ENDED(success)` → Post-Level → `RESULT_ACK` → Victory (R-7.4, R-0.2b, resolved Q-1, AC-11); intermediate-level success → `postLevel` and `currentLevel` advances on exit (R-7.2).
 - **Verification:** `npx vitest run` → green for both branches.
 
 ### T-F3 — Restart / exit semantics test
@@ -279,7 +279,7 @@ A (scaffold) ─→ B (machine/store + proof tests) ─→ C (screens) ─→ D 
 
 ### T-F7 — Strikes + final-level E2E
 
-- **Description:** `e2e/strikes.spec.ts`: settle level 1 as a failure seven times via the dev-only store hook → final failure result → **Post-Game (loss, "הפסדת", sad)** → tap **"התחל מחדש"** → Levels at level 1 → tap **"סיים"** → Info (AC-10). `e2e/final-level.spec.ts`: seed `currentLevel = 10`, collect all 24 pieces → result → **Victory ("ניצחת!", happy)** (AC-11).
+- **Description:** `e2e/strikes.spec.ts`: settle level 1 as a failure seven times via the dev-only store hook → final failure result → **Post-Game (loss, "הפסדת", sad)** → tap **"התחל מחדש"** → Levels at level 1 → tap **"סיים"** → Info (AC-10). `e2e/final-level.spec.ts`: seed `currentLevel = 12`, collect all 26 pieces → result → **Victory ("ניצחת!", happy)** (AC-11).
 - **Verification:** `npx playwright test e2e/strikes.spec.ts e2e/final-level.spec.ts` → green.
 
 ### T-F8 — RTL E2E + manual RTL QA (AC-13)

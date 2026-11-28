@@ -226,16 +226,16 @@ describe('transition table — ROUND_ENDED guard branches', () => {
     )
   }
 
-  it('shows a result for success and advances a non-final level after the result', () => {
-    expect(roundEnded('success', 1, 0).next).toBe('postLevel')
-    expect(acknowledge('success', 1, 0)).toEqual({
+  it.each([1, 10, 11])('advances level %s after showing the success result', (level) => {
+    expect(roundEnded('success', level, 0).next).toBe('postLevel')
+    expect(acknowledge('success', level, 0)).toEqual({
       next: 'levels', effects: [{ type: 'ADVANCE_LEVEL' }],
     })
   })
 
   it('shows the final level result before victory', () => {
-    expect(roundEnded('success', 10, 0).next).toBe('postLevel')
-    expect(acknowledge('success', 10, 0).next).toBe('victory')
+    expect(roundEnded('success', 12, 0).next).toBe('postLevel')
+    expect(acknowledge('success', 12, 0).next).toBe('victory')
   })
 
   it('records one strike on each failure and decides the destination after the result', () => {

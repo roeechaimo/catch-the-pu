@@ -18,11 +18,13 @@ const SPEC_TABLE = [
   { id: 8, target: 20, timeLimitMs: 20_000 },
   { id: 9, target: 22, timeLimitMs: 20_000 },
   { id: 10, target: 24, timeLimitMs: 20_000 },
+  { id: 11, target: 24, timeLimitMs: 16_000 },
+  { id: 12, target: 26, timeLimitMs: 16_000 },
 ] as const
 
 describe('level-config', () => {
-  it('has exactly 10 levels', () => {
-    expect(LEVELS).toHaveLength(10)
+  it('has exactly 12 levels', () => {
+    expect(LEVELS).toHaveLength(12)
   })
 
   it.each(SPEC_TABLE)('level $id matches spec §5.10', ({ id, target, timeLimitMs }) => {
@@ -35,15 +37,16 @@ describe('level-config', () => {
   })
 
   it('getLevel returns undefined for an unknown level', () => {
-    expect(getLevel(11)).toBeUndefined()
+    expect(getLevel(13)).toBeUndefined()
     expect(getLevel(0)).toBeUndefined()
   })
 
   it('derives final level only from LEVELS.length', () => {
     expect(isFinalLevel(LEVELS.length)).toBe(true)
     expect(isFinalLevel(LEVELS.length - 1)).toBe(false)
-    expect(isFinalLevel(9)).toBe(false)
-    expect(isFinalLevel(10)).toBe(true)
+    expect(isFinalLevel(10)).toBe(false)
+    expect(isFinalLevel(11)).toBe(false)
+    expect(isFinalLevel(12)).toBe(true)
   })
 
   it('exposes the strike limit shared with the Hebrew copy', () => {

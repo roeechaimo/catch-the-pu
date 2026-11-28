@@ -57,7 +57,7 @@ describe('levelNodeState (R-3.5, R-3.6)', () => {
     expect(levelNodeState(1, 4)).toBe('completed')
     expect(levelNodeState(4, 4)).toBe('current')
     expect(levelNodeState(5, 4)).toBe('locked')
-    expect(levelNodeState(10, 10)).toBe('current')
+    expect(levelNodeState(12, 12)).toBe('current')
   })
 })
 
