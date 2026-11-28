@@ -24,7 +24,7 @@ export function VictoryScreen() {
         },
       ]}
     >
-      <PooGlyph size={120} mood="happy" />
+      <PooGlyph size={178} mood="happy" />
     </TerminalScreen>
   )
 }

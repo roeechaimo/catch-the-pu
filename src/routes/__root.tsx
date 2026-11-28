@@ -37,7 +37,7 @@ function RootComponent() {
   }, [store, router, pathname])
 
   useEffect(() => {
-    if (typeof window === 'undefined') return
+    if (!import.meta.env.DEV) return
     if (!new URLSearchParams(window.location.search).has('test')) return
     const w = window as unknown as Record<string, unknown>
     w.__gameFlowStore = store
@@ -59,7 +59,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       <head>
         <HeadContent />
       </head>
-      <body className="min-h-dvh bg-stone-50 text-stone-900 antialiased">
+      <body className="min-h-dvh antialiased">
         {children}
         <Scripts />
       </body>

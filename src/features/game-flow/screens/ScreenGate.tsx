@@ -13,5 +13,5 @@ export function ScreenGate({
 
   if (!allowed.includes(screen)) return null
 
-  return <div className="animate-fade-in">{children}</div>
+  return <div className={screen === 'postLevel' ? undefined : 'animate-fade-in'}>{children}</div>
 }

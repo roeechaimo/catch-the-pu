@@ -183,7 +183,7 @@ describe('settleRound write-once race (R-5.6, NFR-4)', () => {
     expect(state.lastOutcome).toBe('success')
     expect(state.screen).toBe('postLevel')
     expect(state.strikesByLevel[1]).toBeUndefined()
-    expect(state.currentLevel).toBe(2)
+    expect(state.currentLevel).toBe(1)
     expect(console.warn).toHaveBeenCalledTimes(1)
   })
 
@@ -289,6 +289,8 @@ describe('strike accounting (R-9.2)', () => {
     enterActiveRound(store, 1)
     store.getState().settleRound('failure')
 
+    expect(store.getState().screen).toBe('postLevel')
+    store.getState().dispatch({ type: 'RESULT_ACK' })
     expect(store.getState().screen).toBe('postGame')
     expect(store.getState().strikesByLevel[1]).toBe(STRIKE_LIMIT + 1)
   })
@@ -351,6 +353,9 @@ describe('terminal screens (R-8)', () => {
     const state = store.getState()
     expect(state.screen).toBe('info')
     expect(state.strikesByLevel[1]).toBe(STRIKE_LIMIT + 1)
+    state.dispatch({ type: 'TAP_START' })
+    expect(store.getState().screen).toBe('levels')
+    expect(store.getState().strikesByLevel).toEqual({})
   })
 
   it('victory appears on success at the final level and offers the same exits', () => {
@@ -362,6 +367,8 @@ describe('terminal screens (R-8)', () => {
 
     enterActiveRound(store, 10)
     store.getState().settleRound('success')
+    expect(store.getState().screen).toBe('postLevel')
+    store.getState().dispatch({ type: 'RESULT_ACK' })
     expect(store.getState().screen).toBe('victory')
 
     store.getState().dispatch({ type: 'TAP_RESTART' })

@@ -1,12 +1,10 @@
 import { expect, test } from '@playwright/test'
 
-const TEST_QS = '?test=1'
-
 test.describe('flow-happy (AC-1, AC-2, AC-3, AC-9)', () => {
   test('loading → info → levels → pre-game → game → post-level → levels with marker on 2', async ({
     page,
   }) => {
-    await page.goto(`/${TEST_QS}`)
+    await page.goto('/')
 
     await expect(page.locator('[data-testid="loading-screen"]')).toBeVisible()
     await expect(page.locator('[data-testid="info-screen"]')).toBeVisible({ timeout: 5_000 })
@@ -26,19 +24,15 @@ test.describe('flow-happy (AC-1, AC-2, AC-3, AC-9)', () => {
 
     await expect(page.locator('[data-testid="game-screen"]')).toBeVisible({ timeout: 10_000 })
 
-    await page.evaluate(() => {
-      const store = (window as unknown as Record<string, unknown>).__gameFlowStore as {
-        getState: () => {
-          round: { pieceLocations: readonly { id: string }[] } | null
-          collectPiece: (id: string) => void
-        }
-      }
-      const round = store.getState().round
-      if (!round) throw new Error('no active round')
-      for (const piece of round.pieceLocations) {
-        store.getState().collectPiece(piece.id)
-      }
-    })
+    const pieces = page.getByRole('button', { name: 'אסוף חתיכת קקי' })
+    await expect(pieces).toHaveCount(8)
+    await pieces.first().click()
+    await expect(pieces).toHaveCount(7)
+    await expect(page.getByTestId('trash-count')).toHaveText('1')
+    await pieces.first().press('Enter')
+    for (let i = 0; i < 6; i += 1) {
+      await pieces.first().click()
+    }
 
     await expect(page.locator('[data-testid="post-level-screen"]')).toBeVisible({ timeout: 5_000 })
 

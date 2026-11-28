@@ -63,17 +63,16 @@ describe('PooPiece (documented left/top exception, plan §6.5)', () => {
 
   it('renders a poo glyph inside the positioned wrapper', () => {
     active = render(<PooPiece coord={{ id: 'd', x: 0.5, y: 0.5 }} pieceId="d" />)
-    expect(active.container.querySelector('svg')).not.toBeNull()
+    expect(active.container.querySelector('img[src*="piece.webp"]')).not.toBeNull()
   })
 })
 
 describe('PlayField', () => {
-  it('renders a relatively-positioned container with an aspect ratio', () => {
+  it('renders a positioned container for children', () => {
     active = render(<PlayField>child</PlayField>)
 
     const el = active.container.querySelector('[data-testid="play-field"]') as HTMLElement
     expect(el.className).toContain('relative')
-    expect(el.style.aspectRatio).toBe('16 / 10')
     expect(el.textContent).toBe('child')
   })
 
@@ -91,14 +90,15 @@ describe('PlayField', () => {
 describe('TrashCan (NFR-6 shared asset)', () => {
   it('renders the same glyph wherever it appears', () => {
     const first = render(<TrashCan size={80} />)
-    const firstSvg = first.container.querySelector('svg')?.outerHTML
+    const firstImage = first.container.querySelector('img')?.getAttribute('src')
     first.unmount()
 
     const second = render(<TrashCanGlyph size={80} />)
-    const secondSvg = second.container.querySelector('svg')?.outerHTML
+    const secondImage = second.container.querySelector('img')?.getAttribute('src')
     second.unmount()
 
-    expect(firstSvg).toBe(secondSvg)
+    expect(firstImage).toContain('bin.webp')
+    expect(firstImage).toBe(secondImage)
   })
 
   it('shows the collected count overlay when given', () => {

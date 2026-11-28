@@ -167,6 +167,14 @@ export function createGameFlowStore(): StoreApi<GameFlowStore> {
         patch.lastOutcome = event.outcome
       }
 
+      if (
+        event.type === 'TAP_START' &&
+        state.round?.status === 'settled'
+      ) {
+        // A terminal exit leaves the last run intact until Start begins a new one.
+        applyEffect({ type: 'RESET_PROGRESS' }, state, patch)
+      }
+
       for (const effect of result.effects) {
         applyEffect(effect, state, patch)
       }
@@ -193,7 +201,7 @@ export function createGameFlowStore(): StoreApi<GameFlowStore> {
       const state = get()
       if (!isActiveGameplay(state)) return
       const round = state.round
-      if (!round) return
+      if (!round || round.remainingMs <= 0) return
       if (!round.pieceLocations.some((piece) => piece.id === pieceId)) return
       if (round.collectedPieceIds.includes(pieceId)) return
 
@@ -247,7 +255,7 @@ export function createGameFlowStore(): StoreApi<GameFlowStore> {
       const legal = LEGAL_SCREENS_BY_PATH[pathname]
       if (!legal) return
       const { screen } = get()
-      if (legal.includes(screen)) return
+      if (legal.includes(screen) || screen === 'postLevel') return
       set({ screen: 'levels', phase: 'idle', round: null })
     },
   }))

@@ -1,29 +1,29 @@
-import { buildRetryCopy, INFO_CTA } from '../copy'
+import { DogGlyph } from '../components/DogGlyph'
+import { PooGlyph } from '../components/PooGlyph'
+import { buildRetryCopy, INFO_CTA, LOADING_TITLE } from '../copy'
 import { useGameFlowDispatch } from '../store/game-flow-context'
 
 export function InfoScreen() {
   const dispatch = useGameFlowDispatch()
 
   return (
-    <main
-      data-testid="info-screen"
-      className="mx-auto flex min-h-dvh w-full max-w-prose flex-col items-center justify-center gap-8 px-6 py-10 text-center"
-    >
-      <p
-        data-testid="info-copy"
-        className="text-pretty text-lg leading-relaxed text-stone-700"
-      >
-        {buildRetryCopy()}
-      </p>
-
-      <button
-        type="button"
-        data-testid="info-cta"
-        onClick={() => dispatch({ type: 'TAP_START' })}
-        className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-2xl bg-amber-600 px-10 py-3 text-xl font-bold text-white transition hover:bg-amber-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
-      >
-        {INFO_CTA}
-      </button>
+    <main data-testid="info-screen" className="game-panel info-panel">
+      <div className="info-illustration" aria-hidden="true">
+        <DogGlyph size={174} />
+        <PooGlyph size={53} />
+      </div>
+      <div className="info-copy">
+        <h1 className="game-title">{LOADING_TITLE}</h1>
+        <p data-testid="info-copy">{buildRetryCopy()}</p>
+        <button
+          type="button"
+          data-testid="info-cta"
+          onClick={() => dispatch({ type: 'TAP_START' })}
+          className="game-button min-h-11 min-w-11"
+        >
+          {INFO_CTA}
+        </button>
+      </div>
     </main>
   )
 }

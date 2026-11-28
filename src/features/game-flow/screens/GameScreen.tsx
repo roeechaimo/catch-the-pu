@@ -1,37 +1,36 @@
 import { CountdownTimer } from '../components/CountdownTimer'
-import { PlayField } from '../components/PlayField'
-import { PooPiece } from '../components/PooPiece'
-import { TrashCan } from '../components/TrashCan'
-import { useGameFlow } from '../store/game-flow-context'
+import { PooPiece, pooPieceStyle } from '../components/PooPiece'
+import { RoundYard } from '../components/RoundYard'
+import glove from '../art/glove.webp'
+import { useGameFlow, useGameFlowStore } from '../store/game-flow-context'
 import { useCountdown } from '../hooks/useCountdown'
 import { useRoundEnd } from '../hooks/useRoundEnd'
 
+const EMPTY_PIECES = [] as const
+
 export function GameScreen() {
-  const pieceLocations = useGameFlow((s) => s.round?.pieceLocations ?? [])
+  const pieceLocations = useGameFlow((s) => s.round?.pieceLocations ?? EMPTY_PIECES)
   const collectedCount = useGameFlow((s) => s.round?.collectedCount ?? 0)
-  useCountdown()
+  const collectedIds = useGameFlow((s) => s.round?.collectedPieceIds)
+  const store = useGameFlowStore()
+  const syncCountdown = useCountdown()
+
+  const collectPiece = (id: string) => {
+    syncCountdown()
+    store.getState().collectPiece(id)
+  }
   useRoundEnd()
 
+  const firstPiece = pieceLocations[0]
+
   return (
-    <main
-      data-testid="game-screen"
-      className="flex h-dvh flex-col items-center justify-between p-4"
-    >
-      <div className="w-full flex justify-center pt-2">
-        <CountdownTimer />
-      </div>
-
-      <div className="w-full max-w-3xl flex-1">
-        <PlayField>
-          {pieceLocations.map((coord) => (
-            <PooPiece key={coord.id} coord={coord} pieceId={coord.id} />
-          ))}
-        </PlayField>
-      </div>
-
-      <div className="pb-4">
-        <TrashCan count={collectedCount} size={80} />
-      </div>
-    </main>
+    <RoundYard playing count={collectedCount} hud={<CountdownTimer />}>
+      {pieceLocations.filter((coord) => !collectedIds?.includes(coord.id)).map((coord) => (
+        <PooPiece key={coord.id} coord={coord} pieceId={coord.id} onCollect={() => collectPiece(coord.id)} />
+      ))}
+      {firstPiece && collectedCount === 0 && (
+        <img className="tap-hint" src={glove} alt="" width={49} style={pooPieceStyle(firstPiece)} />
+      )}
+    </RoundYard>
   )
 }

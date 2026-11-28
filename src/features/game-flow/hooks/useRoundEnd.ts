@@ -1,7 +1,5 @@
 import { useEffect } from 'react'
-import { useGameFlow } from '../store/game-flow-context'
-import { useGameFlowStore } from '../store/game-flow-context'
-import type { GameFlowStore } from '../store/game-flow.store'
+import { useGameFlow, useGameFlowStore } from '../store/game-flow-context'
 import { getLevel } from '../store/level-config'
 
 export function useRoundEnd(): void {

@@ -31,35 +31,12 @@ export const LEVELS: readonly LevelConfig[] = [
   { id: 10, timeLimitMs: 20_000, target: 24, completionCondition: { type: 'collectAll', target: 24 } },
 ]
 
-const TEST_TIME_LIMIT_MS = 1_000
-
-function isTestMode(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    new URLSearchParams(window.location.search).has('test')
-  )
-}
-
 export function getLevel(levelId: LevelId): LevelConfig | undefined {
-  const level = LEVELS.find((l) => l.id === levelId)
-  if (!level) return undefined
-  if (isTestMode()) {
-    return { ...level, timeLimitMs: TEST_TIME_LIMIT_MS }
-  }
-  return level
+  return LEVELS.find((level) => level.id === levelId)
 }
 
 export function isFinalLevel(levelId: LevelId): boolean {
   return levelId === LEVELS.length
-}
-
-const MIN_X = 0.08
-const MAX_X = 0.92
-const MIN_Y = 0.05
-const MAX_Y = 0.72
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max)
 }
 
 function deterministicUnit(seed: number): number {
@@ -72,23 +49,24 @@ export function generatePieceLocations(
   seed: number = level.id,
 ): readonly PieceCoord[] {
   const count = level.target
-  const cols = Math.ceil(Math.sqrt(count * 1.6))
+  const cols = Math.ceil(Math.sqrt(count))
   const rows = Math.ceil(count / cols)
 
   const coords: PieceCoord[] = []
   for (let i = 0; i < count; i += 1) {
     const row = Math.floor(i / cols)
-    const col = i % cols
+    const column = i % cols
+    const col = row % 2 === 0 ? column : cols - column - 1
     const jitterX = deterministicUnit(seed * 9_973 + i)
     const jitterY = deterministicUnit(seed * 7_919 + i * 3)
 
-    const x = (col + 0.5) / cols + (jitterX - 0.5) * (0.6 / cols)
-    const y = (row + 0.5) / rows + (jitterY - 0.5) * (0.6 / rows)
+    const x = 0.04 + 0.92 * (col + 0.5 + (jitterX - 0.5) * 0.2) / cols
+    const y = 0.05 + 0.9 * (row + 0.5 + (jitterY - 0.5) * 0.24) / rows
 
     coords.push({
       id: `pu-${level.id}-${i}`,
-      x: clamp(x, MIN_X, MAX_X),
-      y: clamp(y, MIN_Y, MAX_Y),
+      x,
+      y,
     })
   }
   return coords

@@ -1,26 +1,23 @@
 import { useCallback, useEffect, useState } from 'react'
 import { PRE_GAME_COPY } from '../copy'
 import { DogAnimation } from '../components/DogAnimation'
-import { PlayField } from '../components/PlayField'
 import { PooPiece } from '../components/PooPiece'
-import { TrashCan } from '../components/TrashCan'
+import { RoundYard } from '../components/RoundYard'
 import { useGameFlow, useGameFlowDispatch } from '../store/game-flow-context'
 
 export const PRE_GAME_AUTO_ADVANCE_MS = 3000
 
+const EMPTY_PIECES = [] as const
+
 export function PreGameScreen() {
   const dispatch = useGameFlowDispatch()
-  const pieceLocations = useGameFlow((s) => s.round?.pieceLocations ?? [])
+  const pieceLocations = useGameFlow((s) => s.round?.pieceLocations ?? EMPTY_PIECES)
 
   const [showCopy, setShowCopy] = useState(false)
 
   const handleDogDone = useCallback(() => {
     setShowCopy(true)
   }, [])
-
-  useEffect(() => {
-    setShowCopy(false)
-  }, [pieceLocations])
 
   useEffect(() => {
     if (!showCopy) return
@@ -33,28 +30,11 @@ export function PreGameScreen() {
   }, [showCopy, dispatch])
 
   return (
-    <main data-testid="pre-game-screen" className="flex h-dvh flex-col items-center justify-between p-4">
-      <div className="w-full max-w-3xl flex-1">
-        <PlayField>
-          {pieceLocations.map((coord, i) => (
-            <PooPiece key={coord.id} coord={coord} pieceId={coord.id} revealIndex={i} />
-          ))}
-          <DogAnimation onDone={handleDogDone} />
-        </PlayField>
-      </div>
-
-      {showCopy && (
-        <p
-          data-testid="pre-game-copy"
-          className="mb-2 text-center text-2xl font-bold animate-fade-in"
-        >
-          {PRE_GAME_COPY}
-        </p>
-      )}
-
-      <div className="pb-4">
-        <TrashCan size={80} />
-      </div>
-    </main>
+    <RoundYard hud={showCopy && <p data-testid="pre-game-copy" className="speech-bubble">{PRE_GAME_COPY}</p>}>
+      {pieceLocations.map((coord, i) => (
+        <PooPiece key={coord.id} coord={coord} pieceId={coord.id} revealIndex={i} />
+      ))}
+      <DogAnimation pieces={pieceLocations} onDone={handleDogDone} />
+    </RoundYard>
   )
 }

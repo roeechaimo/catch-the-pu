@@ -35,6 +35,7 @@ function goToVictory(): StoreApi<GameFlowStore> {
   store.getState().dispatch({ type: 'SELECT_LEVEL', levelId: 10 })
   store.getState().dispatch({ type: 'INTRO_COMPLETE' })
   store.getState().settleRound('success')
+  store.getState().dispatch({ type: 'RESULT_ACK' })
 
   return store
 }
@@ -79,7 +80,7 @@ describe('PostGameScreen (loss, R-8.1a–R-8.4, AC-11, AC-12)', () => {
     expect(store.getState().screen).toBe('postGame')
   })
 
-  it('shows "הפסדת" title with DOM order title → buttons → face (AC-12)', () => {
+  it('shows "הפסדת" title with DOM order title → face → buttons (AC-12)', () => {
     mountPostGame(goToPostGame())
 
     const children = Array.from(
@@ -87,8 +88,8 @@ describe('PostGameScreen (loss, R-8.1a–R-8.4, AC-11, AC-12)', () => {
     )
 
     expect(children[0]?.getAttribute('data-testid')).toBe('post-game-title')
-    expect(children[1]?.getAttribute('data-testid')).toBe('terminal-buttons')
-    expect(children[2]?.tagName).toBe('svg')
+    expect(children[1]?.tagName).toBe('IMG')
+    expect(children[2]?.getAttribute('data-testid')).toBe('terminal-buttons')
 
     expect(children[0]?.textContent).toBe(LOSS_TITLE)
   })
@@ -96,9 +97,8 @@ describe('PostGameScreen (loss, R-8.1a–R-8.4, AC-11, AC-12)', () => {
   it('shows a sad poo face', () => {
     mountPostGame(goToPostGame())
 
-    const svg = active?.container.querySelector('[data-testid="terminal-screen"] svg')
-    const moodPath = svg?.querySelector('path[stroke="#3B2412"]')
-    expect(moodPath?.getAttribute('d')).toContain('M16.6 28.4')
+    const face = active?.container.querySelector('[data-testid="terminal-screen"] img')
+    expect(face?.getAttribute('data-mood')).toBe('sad')
   })
 
   it('has restart and exit buttons with accessible labels (NFR-5)', () => {
@@ -139,7 +139,7 @@ describe('VictoryScreen (win, R-8.5–R-8.8, AC-11, AC-12)', () => {
     expect(store.getState().screen).toBe('victory')
   })
 
-  it('shows "ניצחת!" title with DOM order title → buttons → face (AC-12)', () => {
+  it('shows "ניצחת!" title with DOM order title → face → buttons (AC-12)', () => {
     mountVictory(goToVictory())
 
     const children = Array.from(
@@ -147,8 +147,8 @@ describe('VictoryScreen (win, R-8.5–R-8.8, AC-11, AC-12)', () => {
     )
 
     expect(children[0]?.getAttribute('data-testid')).toBe('victory-title')
-    expect(children[1]?.getAttribute('data-testid')).toBe('terminal-buttons')
-    expect(children[2]?.tagName).toBe('svg')
+    expect(children[1]?.tagName).toBe('IMG')
+    expect(children[2]?.getAttribute('data-testid')).toBe('terminal-buttons')
 
     expect(children[0]?.textContent).toBe(WIN_TITLE)
   })
@@ -156,9 +156,8 @@ describe('VictoryScreen (win, R-8.5–R-8.8, AC-11, AC-12)', () => {
   it('shows a happy poo face', () => {
     mountVictory(goToVictory())
 
-    const svg = active?.container.querySelector('[data-testid="terminal-screen"] svg')
-    const moodPath = svg?.querySelector('path[stroke="#3B2412"]')
-    expect(moodPath?.getAttribute('d')).toContain('M16.6 26.4')
+    const face = active?.container.querySelector('[data-testid="terminal-screen"] img')
+    expect(face?.getAttribute('data-mood')).toBe('happy')
   })
 
   it('has restart and exit buttons with accessible labels (NFR-5)', () => {

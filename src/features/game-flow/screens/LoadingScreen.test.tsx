@@ -44,15 +44,16 @@ describe('LoadingScreen (R-1.1–R-1.7, AC-1)', () => {
     mount()
 
     const nodes = Array.from(
-      active?.container.querySelectorAll('[data-testid="loader"], h1, svg') ?? [],
+      active?.container.querySelectorAll('[data-testid="loader"], h1, img') ?? [],
     )
 
     expect(nodes[0]?.getAttribute('data-testid')).toBe('loader')
     expect(nodes[1]?.tagName).toBe('H1')
     expect(nodes[1]?.textContent).toBe('תפוס את הקקי')
-    expect(nodes[2]?.getAttribute('viewBox')).toBe('0 0 80 60')
-    expect(nodes[3]?.getAttribute('viewBox')).toBe('0 0 48 56')
-    expect(nodes).toHaveLength(4)
+    expect(nodes[2]?.getAttribute('src')).toContain('dog.webp')
+    expect(nodes[3]?.getAttribute('src')).toContain('piece.webp')
+    expect(nodes[4]?.getAttribute('src')).toContain('bin.webp')
+    expect(nodes).toHaveLength(5)
   })
 
   it('auto-dispatches ASSETS_READY once the assets resolve (R-1.6)', async () => {
@@ -77,6 +78,19 @@ describe('LoadingScreen (R-1.1–R-1.7, AC-1)', () => {
 
     expect(store.getState().loadError).toBe(true)
     expect(active?.container.querySelector('[data-testid="loading-error"]')).not.toBeNull()
+  })
+
+  it('keeps the retry prompt when assets resolve after the timeout', async () => {
+    const store = mount(createGameFlowStore(), () => new Promise((resolve) => {
+      setTimeout(resolve, LOAD_TIMEOUT_MS + 100)
+    }))
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(LOAD_TIMEOUT_MS + 100)
+    })
+
+    expect(store.getState().screen).toBe('loading')
+    expect(store.getState().loadError).toBe(true)
   })
 
   it('exposes a retry button that dispatches LOAD_RETRY and clears the error', async () => {

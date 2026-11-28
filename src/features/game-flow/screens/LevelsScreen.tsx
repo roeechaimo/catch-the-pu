@@ -19,9 +19,9 @@ export function LevelsScreen() {
   return (
     <main
       data-testid="levels-screen"
-      className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center gap-8 px-6 py-12"
+      className="game-panel map-panel"
     >
-      <h1 className="text-3xl font-extrabold text-stone-800">בחר שלב</h1>
+      <h1 className="map-title">בחר שלב</h1>
       <LevelsRoadMap currentLevel={currentLevel} onSelect={handleSelect} />
     </main>
   )

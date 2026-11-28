@@ -52,7 +52,7 @@ describe('GameScreen (R-5.1–R-5.4, AC-5, AC-6)', () => {
     expect(timer).not.toBeNull()
 
     const seconds = active?.container.querySelector('[data-testid="countdown-seconds"]')
-    expect(seconds?.textContent).toBe(String(Math.ceil((round?.remainingMs ?? 0) / 1000)))
+    expect(seconds?.textContent).toBe('0:30')
   })
 
   it('shows trash can at bottom with collected count starting at "0" (R-5.1, R-5.2, AC-6)', () => {
@@ -117,13 +117,13 @@ describe('GameScreen (R-5.1–R-5.4, AC-5, AC-6)', () => {
     mount(store)
 
     const initial = active?.container.querySelector('[data-testid="countdown-seconds"]')
-    const initialVal = Number(initial?.textContent)
+    const initialVal = Number(initial?.textContent?.split(':')[1])
 
     act(() => {
       store.getState().tick(5000)
     })
 
     const after = active?.container.querySelector('[data-testid="countdown-seconds"]')
-    expect(Number(after?.textContent)).toBeLessThan(initialVal)
+    expect(Number(after?.textContent?.split(':')[1])).toBeLessThan(initialVal)
   })
 })

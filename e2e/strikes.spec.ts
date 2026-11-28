@@ -43,6 +43,7 @@ test.describe('strikes path (AC-10)', () => {
     }
 
     await failRound(page)
+    await expect(page.getByTestId('post-level-title')).toHaveText('נפסלת')
     await expect(page.locator('[data-testid="post-game-title"]')).toBeVisible()
     await expect(page.getByText('הפסדת')).toBeVisible()
 
@@ -58,6 +59,7 @@ test.describe('strikes path (AC-10)', () => {
     })
 
     await failRound(page)
+    await expect(page.getByTestId('post-level-title')).toHaveText('נפסלת')
     await expect(page.locator('[data-testid="post-game-title"]')).toBeVisible()
     await page.getByRole('button', { name: 'סיים' }).click()
     await expect(page.locator('[data-testid="info-screen"]')).toBeVisible()

@@ -111,7 +111,7 @@ const STRIKE_LIMIT = 6;                       // shared by guard AND Hebrew copy
 ```
 
 - Export `LEVELS: readonly LevelConfig[]` with the **10 levels fixed by spec §5.10** (targets 8/10/12/12/14/16/18/20/22/24; times 30s for L1–3, 20s for L4–10) and helpers `getLevel(id)`, `isFinalLevel(id)` — level count derived **only** from `LEVELS.length` (10).
-- `completionCondition` (`collectAll`) is consumed by the future gameplay feature; flow needs to know *when* it's satisfied (Phase D: success when `collectedCount` reaches `target`). `startRound` generates exactly `target` normalized `pieceLocations`.
+- `completionCondition` (`collectAll`) is consumed by the round-end watcher (Phase D: success when `collectedCount` reaches `target`). `startRound` generates exactly `target` normalized `pieceLocations`.
 - Representative level-config snippet (values from spec §5.10):
 
   ```ts
@@ -225,8 +225,8 @@ Design rules to hold during implementation:
 
 ### 2.6 Router adapter (`store/router-adapter.ts`)
 
-- Subscribes to the store; on `screen` change, calls `router.navigate({ to, replace })` using the §4.4 mapping. `replace: true` for `preGame/game → postLevel → levels` chains to avoid history spam; `push` for entry screens.
-- Exposes `syncFromRoute(pathname)`: if the URL targets `/play` while `screen` is neither `preGame` nor `game`, or `/result` while `screen !== 'postLevel'`, or `/postgame` while `screen !== 'postGame'`, or `/victory` while `screen !== 'victory'`, redirect to `/levels` (closes AC-14 back-button holes).
+- Subscribes to the store; on `screen` change, calls `router.navigate({ to, replace })` using the §4.4 mapping. `replace: true` for `game → postLevel → levels/postGame/victory` chains to avoid history spam; `push` for entry screens.
+- Exposes `syncFromRoute(pathname)`: if the URL targets `/play` while `screen` is neither `preGame` nor `game`, or `/result` while `screen !== 'postLevel'`, or `/postgame` while `screen !== 'postGame'`, or `/victory` while `screen !== 'victory'`, redirect to `/levels`. Restore `/result` if a settled result is still active.
 - This module is the **only** place (besides `routes/__root.tsx`) that touches the router — the store stays router-agnostic.
 
 ---
@@ -268,13 +268,13 @@ Build in flow order; each screen is presentational + store-subscribing (dispatch
 
 | File | Notes |
 | :--- | :---- |
-| `screens/LoadingScreen.tsx` | Vertical order: loader (CSS keyframes) → "תפוס את הקקי" → dog image → trash-can image; auto-dispatch `ASSETS_READY`; `LOAD_TIMEOUT` error + retry (R-1.7) via a single timeout. |
+| `screens/LoadingScreen.tsx` | Vertical order: loader (progress from image decoding) → "תפוס את הקקי" → dog image → trash-can image; auto-dispatch `ASSETS_READY`; `LOAD_TIMEOUT` error + retry (R-1.7) via a single timeout. |
 | `screens/InfoScreen.tsx` | ✅ done in Phase A (verify verbatim string). |
 | `screens/LevelsScreen.tsx` + `components/LevelsRoadMap.tsx`, `components/YouAreHereMarker.tsx` | Road with ascending numbers, marker on `currentLevel`, only current level dispatches `SELECT_LEVEL`. |
-| `screens/PreGameScreen.tsx` + `components/DogAnimation.tsx`, `PlayField.tsx`, `PooPiece.tsx`, `TrashCan.tsx` | Trash can at bottom; dog **walks in** via keyframes and **poops** at `pieceLocations[i]` (reveals `PooPiece`, via CSS `animation-delay`); `animationend` → "יאלה מתחילים" → single `setTimeout(3000)` → dispatch `INTRO_COMPLETE` (Q-4). |
-| `screens/GameScreen.tsx` + `components/CountdownTimer.tsx` | Clock+timer at top, `TrashCan` at bottom with live count, renders the **same** `PooPiece` from the same store field. Play-field container exposed for the future gameplay feature (contract only — no hit-testing here, risk #7). |
+| `screens/PreGameScreen.tsx` + `components/DogAnimation.tsx`, `PlayField.tsx`, `PooPiece.tsx`, `TrashCan.tsx` | Trash can at bottom; dog **walks in** via keyframes and **poops** at `pieceLocations[i]` (reveals `PooPiece`, via CSS `animation-delay`); dog timeline completion → "יאלה מתחילים" → single `setTimeout(3000)` → dispatch `INTRO_COMPLETE` (Q-4). |
+| `screens/GameScreen.tsx` + `components/CountdownTimer.tsx` | Clock+timer at top, `TrashCan` at bottom with live count, renders the **same** `PooPiece` from the same store field. Native buttons collect pieces, and a non-interactive glove hints at the first pickup. RoundYard keeps the same field bounds across both phases. |
 | `screens/PostLevelScreen.tsx` | Single component, `variant: 'success' \| 'failure'` from `lastOutcome`; vertical order: title ("הצלחת"/"נפסלת") → clock + ✓/x (flex, logical order) → collected count → trash can with number; **auto-dispatch `RESULT_ACK` after 3 s** (Q-4 — no clicks, both variants). |
-| `screens/PostGameScreen.tsx` | Loss terminal. Order: title **"הפסדת"** → two buttons → **sad** poo face (R-8.2–R-8.4); "התחל מחדש" → `TAP_RESTART`, "סיים" → `TAP_EXIT`. |
+| `screens/PostGameScreen.tsx` | Loss terminal. Order: title **"הפסדת"** → **sad** poo face → two buttons (R-8.2–R-8.4); "התחל מחדש" → `TAP_RESTART`, "סיים" → `TAP_EXIT`. |
 | `screens/VictoryScreen.tsx` | Win terminal. Same layout/buttons as Post-Game but title **"ניצחת!"** and **happy** poo face (R-8.5–R-8.8); may share a `TerminalScreen` presentational component. |
 
 **Milestone C:** all screens (incl. both terminal screens) render with real Hebrew copy and correct RTL order (AC-13 pass at mobile + desktop widths).
@@ -293,7 +293,7 @@ Build in flow order; each screen is presentational + store-subscribing (dispatch
 
 | File | Responsibility |
 | :--- | :------------- |
-| `components/DogAnimation.tsx` | CSS keyframe timeline (entry `translate`, poop action via sprite/step keyframes); `will-change: transform` only during the active window, removed on `animationend`. |
+| `components/DogAnimation.tsx` | Web Animations transforms move the dog along the ordered piece coordinates. CSS reveal delays match its timeline. |
 | `components/PooPiece.tsx` | `opacity`/`scale` reveal transition, staggered purely by `animation-delay: calc(var(--i) * Xms)`. |
 | `screens/LoadingScreen.tsx` | Indeterminate `@keyframes spin/pulse` loader. |
 | Route transitions | View Transitions API where supported; fallback short CSS cross-fade on mount. No JS animation library. |
@@ -305,8 +305,8 @@ Build in flow order; each screen is presentational + store-subscribing (dispatch
 
 | Task | Files |
 | :--- | :---- |
-| Strike path end-to-end: `game → postLevel(failure) → strikes++ → (strikes>6) → postGame` | verify in `transitions.ts` + integration test |
-| Victory path: success on final level (10) → `victory` directly (R-7.4) | same |
+| Strike path end-to-end: `ROUND_ENDED(failure)` increments strikes and opens Post-Level; `RESULT_ACK` routes to Post-Game if strikes exceed 6. | verify in `transitions.ts` + integration test |
+| Victory path: success on level 10 → Post-Level → `RESULT_ACK` → Victory (R-7.4) | same |
 | Restart/exit semantics on both terminal screens: `resetProgress()` on restart only; "סיים" keeps state (design §4.9) | store test |
 | Full E2E suite | `e2e/game-flow.spec.ts` (see §5) |
 | Dead-end audit | Script/table-driven test asserting every `(screen, event)` legal row reaches a screen with ≥1 outgoing row (AC-14) |
@@ -346,8 +346,8 @@ function transition(
 useCountdown(): void   // no return value; drives store only
 ```
 
-- Contract: active **only** while `screen === 'game' && phase === 'playing'`. Interval 250 ms → `tick(250)` (or `min(delta, remainingMs)`).
-- On `visibilitychange → visible`: compute `elapsed = Date.now() - lastTickAt` and issue one corrective `tick(elapsed)` — if that zeroes the timer, the normal failure path settles it.
+- Contract: active **only** while `screen === 'game' && phase === 'playing'`. The 250 ms interval passes the actual elapsed time to `tick(deltaMs)`.
+- On each interval, visibility change, and pickup, sample `performance.now()` and apply the elapsed delta. At zero the normal expiry path settles the round.
 - Display seconds = `Math.ceil(remainingMs / 1000)` in a selector — no extra state.
 - Cleanup on unmount AND on `phase` leaving `playing`; idempotent so StrictMode double-mount doesn't double-intervals.
 
@@ -361,7 +361,7 @@ Invariants, enforced in this order inside the action:
 4. Set `outcome`, `status = 'settled'`, `phase = 'roundEnd'` (this stops `useCountdown` and disables gameplay input — subsequent triggers become structurally impossible).
 5. Only *then* dispatch `ROUND_ENDED` with the snapshot, which runs the transition table and performs strike increment / final-level routing.
 
-Everything (timer-zero, completion condition, future gameplay events) funnels through step 2 — no component or hook may call `dispatch({type:'ROUND_ENDED'})` directly.
+Everything (timer-zero, completion condition, pickup input) funnels through step 2 — no component or hook may call `dispatch({type:'ROUND_ENDED'})` directly.
 
 ### 4.5 Normalized-coordinate rendering (`PlayField` + `PooPiece`)
 
@@ -385,7 +385,7 @@ When a transition produces multiple effects (e.g. `ROUND_ENDED` → `INCREMENT_S
 
 | File | Coverage |
 | :--- | :------- |
-| `machine/transitions.test.ts` | **Exhaustive table coverage:** iterate every `Screen × EventType` pair; assert the produced `next`/`effects` against an expected-matrix literal — a missing or extra row fails the test even if types were loosened. Include: every row of design §4.4; illegal pairs → `next: null`; guard branches (success-not-final → postLevel, success-final → victory, failure-strikes>6 → postGame, failure-strikes≤6 → postLevel + increment). |
+| `machine/transitions.test.ts` | **Exhaustive table coverage:** iterate every `Screen × EventType` pair; assert the produced `next`/`effects` against an expected-matrix literal — a missing or extra row fails the test even if types were loosened. Include: every row of design §4.4; illegal pairs → `next: null`; every outcome routes to Post-Level; verify terminal and Levels branches on `RESULT_ACK`. |
 | `machine/guards.test.ts` | Boundary: `strikeLimitExceeded(6) === false`, `(7) === true`; `isFinalLevel` on the real 10-level config (`isFinalLevel(10) === true`, `isFinalLevel(9) === false`). |
 | `store/game-flow.store.test.ts` | **`settleRound` race:** call `settleRound('failure')` then `settleRound('success')` synchronously → outcome stays `'failure'`, only one `ROUND_ENDED` recorded, second is a warned no-op; reverse order → `'success'`. Also: `tick` no-op outside `playing`; strike increment happens exactly once per failed round; `resetProgress` zeroes strikes + level. |
 | `store/continuity.test.ts` | `startRound(id)` generates exactly `LEVELS[id].target` piece locations; the pre-game reveal index and the game-render input reference the same stored coords (AC-5 at the data layer). |
@@ -400,13 +400,13 @@ When a transition produces multiple effects (e.g. `ROUND_ENDED` → `INCREMENT_S
 | Spec | Scenario |
 | :--- | :------- |
 | `e2e/continuity.spec.ts` (**AC-5**) | Enter level 1 → after pre-game, capture `pieceLocations` bounding boxes from the DOM → trigger round start → assert Game-screen `PooPiece` boxes match within **0.5 px tolerance** at two viewport sizes (375×667, 1280×800). |
-| `e2e/dead-end.spec.ts` (**AC-14**) | Table-driven walkthrough: for each screen, enumerate visible interactive elements, assert ≥1 yields a new legal screen; cover both Post-Level variants (force success/failure via a test-only store seeding hook or by overriding a level's timer to 1 s). |
+| `e2e/dead-end.spec.ts` (**AC-14**) | Table-driven walkthrough: for each screen, enumerate visible interactive elements, assert ≥1 yields a new legal screen; cover both Post-Level variants (force success/failure via the dev-only store hook). |
 | `e2e/flow-happy.spec.ts` | Loading → auto Info → "התחל" → Levels → tap level 1 → pre-game → game → success → Post-Level auto-advances → Levels with marker on 2 (AC-1/2/3/9). |
-| `e2e/strikes.spec.ts` (**AC-10**) | Fail level 1 seven times (1 s test timer) → Post-Game `הפסדת` → "התחל מחדש" resets to level 1 → "סיים" returns to Info. |
+| `e2e/strikes.spec.ts` (**AC-10**) | Fail level 1 seven times via the dev-only store hook → seventh result → Post-Game `הפסדת` → "התחל מחדש" resets to level 1 → "סיים" returns to Info. |
 | `e2e/final-level.spec.ts` (**AC-11**) | Seed `currentLevel = 10`, succeed → Victory `ניצחת!`. |
 | `e2e/rtl.spec.ts` (**AC-13**) | Assert `document.dir === 'rtl'`; check ✓ sits on the expected side of the clock; no horizontal overflow at 375 px on every screen. |
 
-Test-only affordance: allow `level-config` timers to be overridden via `?test=1` query (guarded, dev-only) — **not** a runtime feature, keeps E2E fast without exposing hooks in production builds.
+A dev build exposes the store for targeted setup when opened with `?test=1`. The happy path uses normal input and timing. Production builds omit the store hook, and configured timers stay the same in both builds.
 
 ---
 
@@ -419,7 +419,7 @@ Test-only affordance: allow `level-config` timers to be overridden via `?test=1`
 5. **RTL pitfalls (NFR-2).** Ban physical `left/right/ml/mr` in this feature — use `ms/me/ps/pe/start/end`, `border-s`, `text-start`. Watch: absolute positioning of `PooPiece` (use `left`/`top` **percentages + transform**, deliberately direction-agnostic — document this exception in code comments so a reviewer doesn't "fix" it to `start-*`); icon-beside-clock uses plain flex `row` (auto-mirrors); directional art (dog, hand) may need `scale-x-[-1]` **inside the asset component only**.
 6. **Back-button / deep-link into mid-round (risk #3).** Every history navigation must pass through `syncFromRoute`. Test it explicitly — this is the classic dead-end source for AC-14.
 7. **Strike/copy divergence (risk #5).** The Hebrew info string embeds "עד 6 פעמים"; build it from `STRIKE_LIMIT` (e.g. a `buildRetryCopy(limit)` helper) so guard and copy can't drift. The Q-2/Q-3/Q-4/Q-6 decisions are **resolved** (spec §8) — encode them as constants, not provisional flags.
-8. **Scope bleed into gameplay (risk #7).** Resist implementing hand-cursor hit-testing, drag physics, or scoring here. This feature ships the play-field container, coordinates contract, and completion-condition *signal* only.
+8. **Collection input (risk #7).** Use native controls and a shared playfield to avoid custom hit-testing and keep pieces reachable.
 9. **Transition effects vs. React batching.** Apply all state patches for one `dispatch` synchronously before executing `navigate` effects; otherwise the destination screen can mount mid-patch and read stale `currentLevel` (visible as a one-frame wrong marker).
 10. **Exhaustiveness test rot.** The compile-time `Screen × Event` assertion and the runtime expected-matrix test must both exist; types alone are insufficient because optional table entries (§2.4) can silently create real dead-ends.
 

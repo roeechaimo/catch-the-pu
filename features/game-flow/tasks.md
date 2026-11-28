@@ -22,7 +22,7 @@
 ## Critical path vs. nice-to-have
 
 - **Critical path (must ship):** Phase A (bootstrap) → Phase B (machine + store, *including both exhaustiveness/dead-end proofs*) → Phase C (screens) → Phase D (timer + arbitration) → Phase F (E2E + QA gates + final AC pass). Phase E's *baseline* CSS animations are critical (AC-4), but the View Transitions enhancement is not.
-- **Nice-to-have / stretch:** T-E4 (View Transitions API), actual asset-progress measurement on the loader (spec R-1.2 permits an indeterminate loop).
+- **Nice-to-have / stretch:** T-E4 (View Transitions API). The loader reports decoded asset progress for bundled game art.
 
 ## Dependency order (summary)
 
@@ -96,12 +96,12 @@ A (scaffold) ─→ B (machine/store + proof tests) ─→ C (screens) ─→ D 
 
 ### T-B3 — Implement pure guards in `guards.ts`
 
-- **Description:** Create `src/features/game-flow/machine/guards.ts`: `isFinalLevel(levelId)`, `strikeLimitExceeded(strikes)` → `strikes > STRIKE_LIMIT` (resolved Q-2 / R-9.2 / design §4.9: 6 retries, the 7th failure ends the level attempts), `outcomeIs(outcome, want)`, and the `successWinsTie` policy hook (resolved Q-6 / R-5.8 — encoded **once** here so flipping it stays a one-line change, design §4.6). Named functions only — never inline booleans in the table (plan §2.4).
+- **Description:** Create `src/features/game-flow/machine/guards.ts`: `isFinalLevel(levelId)`, `strikeLimitExceeded(strikes)` → `strikes > STRIKE_LIMIT` (resolved Q-2 / R-9.2 / design §4.9: 6 retries, the 7th failure ends the level attempts), `outcomeIs(outcome, want)`, and the `successWinsTie` policy hook (resolved Q-7 / R-5.8 — encoded **once** here so flipping it stays a one-line change, design §4.6). Named functions only — never inline booleans in the table (plan §2.4).
 - **Verification:** `src/features/game-flow/machine/guards.test.ts`: `strikeLimitExceeded(6) === false`, `strikeLimitExceeded(7) === true`; `isFinalLevel(10) === true`, `isFinalLevel(9) === false` on the real 10-level config. `npx vitest run` → green.
 
 ### T-B4 — Implement the pure transition table (`transitions.ts`)
 
-- **Description:** Create `src/features/game-flow/machine/transitions.ts`: the `TransitionTable` type (plan §2.4) and the full table implementing every row of design §4.4 — loading (ready/timeout/retry), info `TAP_START`, levels `SELECT_LEVEL` (guard: unlocked), preGame `INTRO_COMPLETE`, game `ROUND_ENDED` with **all four guard branches** (success-not-final → postLevel; success-final → victory; failure `strikes>6` → postGame; failure `strikes≤6` → postLevel + `INCREMENT_STRIKES`), postLevel `RESULT_ACK` → levels, postGame `TAP_RESTART`/`TAP_EXIT`, victory `TAP_RESTART`/`TAP_EXIT`. Declared with `satisfies TransitionTable`. Pure: returns `{ next, effects }` descriptors, no store/router access; illegal pairs → `{ next: null, effects: [] }` + dev `console.warn` (plan §4.1). Satisfies R-0.1, R-0.2, R-7.1–R-7.4, R-8.1a/b, R-8.2a/b, R-8.5–R-8.8.
+- **Description:** Create `src/features/game-flow/machine/transitions.ts`: the `TransitionTable` type (plan §2.4) and the full table implementing every row of design §4.4 — loading (ready/timeout/retry), info `TAP_START`, levels `SELECT_LEVEL` (guard: unlocked), preGame `INTRO_COMPLETE`, game `ROUND_ENDED` → Post-Level for every outcome, incrementing strikes for each failure; Post-Level `RESULT_ACK` → Levels, Victory, or Post-Game based on level and strikes, postGame `TAP_RESTART`/`TAP_EXIT`, victory `TAP_RESTART`/`TAP_EXIT`. Declared with `satisfies TransitionTable`. Pure: returns `{ next, effects }` descriptors, no store/router access; illegal pairs → `{ next: null, effects: [] }` + dev `console.warn` (plan §4.1). Satisfies R-0.1, R-0.2, R-7.1–R-7.4, R-8.1–R-8.4, R-8.5–R-8.8.
 - **Verification:** `npx tsc --noEmit` → clean; row-level unit checks (expanded exhaustively in T-B6).
 
 ### T-B5 — **[NON-NEGOTIABLE]** Compile-time exhaustiveness assertion
@@ -138,7 +138,7 @@ A (scaffold) ─→ B (machine/store + proof tests) ─→ C (screens) ─→ D 
 
 ### T-B11 — Implement `router-adapter.ts` (navigate-on-change + history validation)
 
-- **Description:** Create `src/features/game-flow/store/router-adapter.ts` (plan §2.6): subscribes to store `screen` changes and calls `router.navigate({ to, replace })` using the design §4.4 mapping — `replace: true` for `preGame/game → postLevel → levels` chains, `push` for entry screens; exposes `syncFromRoute(pathname)` redirecting illegal landings (e.g. `/play` while `screen` is not `preGame|game`, `/result` while `screen !== 'postLevel'`, `/postgame` while `screen !== 'postGame'`, `/victory` while `screen !== 'victory'` → `/levels`). It is the **only** module besides `routes/__root.tsx` importing `@tanstack/react-router` (plan §1.3). Satisfies risk #3 / NFR-1 (client-side only).
+- **Description:** Create `src/features/game-flow/store/router-adapter.ts` (plan §2.6): subscribes to store `screen` changes and calls `router.navigate({ to, replace })` using the design §4.4 mapping — `replace: true` for `game → postLevel → levels/postGame/victory` chains, `push` for entry screens; exposes `syncFromRoute(pathname)` redirecting illegal landings (e.g. `/play` while `screen` is not `preGame|game`, `/result` while `screen !== 'postLevel'`, `/postgame` while `screen !== 'postGame'`, `/victory` while `screen !== 'victory'` → `/levels`). Restore `/result` if a settled result still needs to be displayed. This is the feature’s route adapter (plan §1.3). Satisfies risk #3 / NFR-1 (client-side only).
 - **Verification:** `src/features/game-flow/store/router-adapter.test.ts` with a fake router: correct `to`/`replace` per screen change; `syncFromRoute('/play')` while `screen='levels'` redirects to `/levels`. `npx vitest run` → green.
 
 **Phase B milestone:** table executable, exhaustively typed (T-B5), exhaustively tested (T-B6), proven dead-end-free (T-B7).
@@ -164,12 +164,12 @@ A (scaffold) ─→ B (machine/store + proof tests) ─→ C (screens) ─→ D 
 
 ### T-C3 — Implement `PlayField` + shared `PooPiece` + shared `TrashCan`
 
-- **Description:** Create `components/PlayField.tsx` (position:relative container converting normalized 0–1 coords to px; exposes `getPixelRect`/`usePlayFieldMetrics` for the future gameplay feature, plan §4.5), `components/PooPiece.tsx` (absolute `left/top` percentages + `transform: translate(-50%,-50%)` centering — **documented exception** to the physical-`left` ban because it's direction-agnostic, plan §6.5), and `components/TrashCan.tsx` (single shared asset across Pre-game/Game/Post-Level, NFR-6). Exposes `children`/count slot for the collected-count display (R-5.2).
+- **Description:** Create `components/PlayField.tsx` (position:relative container converting normalized 0–1 coords to px; exposes `getPixelRect`/`usePlayFieldMetrics` for coordinate continuity checks, plan §4.5), `components/PooPiece.tsx` (absolute `left/top` percentages + `transform: translate(-50%,-50%)` centering — **documented exception** to the physical-`left` ban because it's direction-agnostic, plan §6.5), and `components/TrashCan.tsx` (single shared asset across Pre-game/Game/Post-Level, NFR-6). Exposes `children`/count slot for the collected-count display (R-5.2).
 - **Verification:** Unit test: a `PieceCoord {x:0.5,y:0.5}` renders centered at 50%/50% of the container at both 375 px and 1280 px widths. `npx tsc --noEmit` clean.
 
 ### T-C4 — Implement `PreGameScreen` + `DogAnimation` orchestration
 
-- **Description:** `screens/PreGameScreen.tsx` + `components/DogAnimation.tsx`: trash can at **bottom** (R-4.1); dog **walks in** and **poops** at `pieceLocations[i]` (reveal, not place — R-4.2, R-4.6); animation **runs to completion**, unskippable past location placement (R-4.3); on `animationend` show **"יאלה מתחילים"** (R-4.4), then a **single idempotent** `setTimeout(3000)` dispatching `INTRO_COMPLETE` → Game (R-4.5, resolved Q-4). Countdown must **not** start before `INTRO_COMPLETE` (design §4.8) — enforced by `tick`'s phase gate (T-B8). StrictMode-safe: clear-then-create (plan §6.4).
+- **Description:** `screens/PreGameScreen.tsx` + `components/DogAnimation.tsx`: trash can at **bottom** (R-4.1); dog **walks in** and **poops** at `pieceLocations[i]` (reveal, not place — R-4.2, R-4.6); animation **runs to completion**, unskippable past location placement (R-4.3); when the dog timeline ends, show **"יאלה מתחילים"** (R-4.4), then a **single idempotent** `setTimeout(3000)` dispatching `INTRO_COMPLETE` → Game (R-4.5, resolved Q-4). Countdown must **not** start before `INTRO_COMPLETE` (design §4.8) — enforced by `tick`'s phase gate (T-B8). StrictMode-safe: clear-then-create (plan §6.4).
 - **Verification:** Component tests with fake timers: `INTRO_COMPLETE` dispatched exactly once after text appears + 3000 ms; StrictMode double-mount → still once; text "יאלה מתחילים" present (AC-4). `npx tsc --noEmit` clean.
 
 ### T-C5 — Implement `GameScreen` HUD (container contract only)
@@ -184,8 +184,8 @@ A (scaffold) ─→ B (machine/store + proof tests) ─→ C (screens) ─→ D 
 
 ### T-C7 — Implement `PostGameScreen` (loss) and `VictoryScreen` (win)
 
-- **Description:** Two terminal screens sharing a presentational `TerminalScreen` layout (title → two buttons → poo face image, R-8.2/R-8.3/AC-12). `screens/PostGameScreen.tsx` = **loss**: title **"הפסדת"** + **sad** poo face (R-8.1a–R-8.4). `screens/VictoryScreen.tsx` = **win**: title **"ניצחת!"** + **happy** poo face (R-8.5–R-8.8, resolved Q-1/Q-3). Both expose buttons **"התחל מחדש"** → dispatch `TAP_RESTART` (R-8.2a) and **"סיים"** → dispatch `TAP_EXIT` (R-8.2b), both ≥ 44×44 px with accessible labels (NFR-5). Satisfies AC-10 (buttons), AC-11, AC-12.
-- **Verification:** Component tests: DOM order title → buttons → face on both screens (AC-12); each button dispatches its event; loss shows sad face, win shows happy face with verbatim `"הפסדת"` / `"ניצחת!"` titles. `npx tsc --noEmit` clean.
+- **Description:** Two terminal screens sharing a presentational `TerminalScreen` layout (title → poo face image → two buttons, R-8.2/R-8.3/AC-12). `screens/PostGameScreen.tsx` = **loss**: title **"הפסדת"** + **sad** poo face (R-8.1–R-8.4). `screens/VictoryScreen.tsx` = **win**: title **"ניצחת!"** + **happy** poo face (R-8.5–R-8.8, resolved Q-1/Q-3). Both expose buttons **"התחל מחדש"** → dispatch `TAP_RESTART` (R-8.3a) and **"סיים"** → dispatch `TAP_EXIT` (R-8.3b), both ≥ 44×44 px with accessible labels (NFR-5). Satisfies AC-10 (buttons), AC-11, AC-12.
+- **Verification:** Component tests: DOM order title → face → buttons on both screens (AC-12); each button dispatches its event; loss shows sad face, win shows happy face with verbatim `"הפסדת"` / `"ניצחת!"` titles. `npx tsc --noEmit` clean.
 
 **Phase C milestone:** all 8 screens (Loading, Info, Levels, Pre-Game, Game, Post-Level, Post-Game, Victory) render real Hebrew copy; `npx vitest run` + `npx tsc --noEmit` green.
 
@@ -197,12 +197,12 @@ A (scaffold) ─→ B (machine/store + proof tests) ─→ C (screens) ─→ D 
 
 ### T-D1 — Implement `useCountdown` hook
 
-- **Description:** `hooks/useCountdown.ts` (plan §4.3): active only while `screen==='game' && phase==='playing'`; 250 ms `setInterval` → `tick(min(delta, remainingMs))`; **wall-clock correction on `visibilitychange → visible`** (single corrective `tick(elapsed)` — resolves background-tab throttling, risk #4); cleanup on unmount **and** on `phase` leaving `playing`; idempotent clear-then-create for StrictMode. No rAF (design §4.5). Satisfies R-5.3, R-5.6(a).
+- **Description:** `hooks/useCountdown.ts` (plan §4.3): active only while `screen==='game' && phase==='playing'`; 250 ms interval, visibility changes, and pickups sample the same monotonic clock and call `tick(elapsed)` (risk #4); cleanup on unmount **and** on `phase` leaving `playing`; idempotent clear-then-create for StrictMode. No rAF (design §4.5). Satisfies R-5.3, R-5.6(a).
 - **Verification:** `hooks/useCountdown.test.ts` (Vitest + happy-dom + fake timers): 250 ms cadence decrements the store; stops when phase flips to `roundEnd`; StrictMode double-invoke → **single** interval; simulated `visibilitychange` issues one corrective tick that can zero the timer. `npx vitest run` → green.
 
 ### T-D2 — Implement `useRoundEnd` arbitration funnel
 
-- **Description:** `hooks/useRoundEnd.ts` (design §4.2/§4.6, plan §3-D): the **single** funnel watching (a) completion condition satisfied → `settleRound('success')` **checked first within the same effect pass**, (b) `remainingMs <= 0` → `settleRound('failure')` — encoding *success-wins-ties* deterministically (resolved Q-6 / R-5.8). Never navigates; never dispatches `ROUND_ENDED` directly (`settleRound` does that internally after winning the write-once race). Satisfies R-5.6, R-5.7.
+- **Description:** `hooks/useRoundEnd.ts` (design §4.2/§4.6, plan §3-D): the **single** funnel watching (a) completion condition satisfied → `settleRound('success')` **checked first within the same effect pass**, (b) `remainingMs <= 0` → `settleRound('failure')` — encoding *success-wins-ties* deterministically (resolved Q-7 / R-5.8). Never navigates; never dispatches `ROUND_ENDED` directly (`settleRound` does that internally after winning the write-once race). Satisfies R-5.6, R-5.7.
 - **Verification:** Unit test: both triggers firing in one pass → exactly one `settleRound` call, success wins; timer-only → failure; completion-only → success. `npx vitest run` → green.
 
 ### T-D3 — Wire settlement → `ROUND_ENDED` → navigation end-to-end
@@ -218,8 +218,8 @@ A (scaffold) ─→ B (machine/store + proof tests) ─→ C (screens) ─→ D 
 
 ### T-E1 — Build the `DogAnimation` CSS keyframe timeline
 
-- **Description:** CSS keyframe timeline in `components/DogAnimation.tsx`: entry via `transform: translate`, poop action via sprite/step keyframes; `will-change: transform` **only during the active window**, removed on `animationend` (memory hygiene). Animate **only `transform`/`opacity`** — never `top/left/width/height` (design §4.7 hard rules). No animation libraries (design §6.2). Satisfies R-4.2, AC-4.
-- **Verification:** Component test: `animationend` on the dog element dispatches the show-text phase; `grep`/review confirms no animated `top/left/width/height` declarations; AC-4 visual check.
+- **Description:** Web Animations timeline in `components/DogAnimation.tsx` walks the dog along each piece location and times its reveal. Animate **only `transform`/`opacity`** — never `top/left/width/height` (design §4.7 hard rules). No animation libraries (design §6.2). Satisfies R-4.2, AC-4.
+- **Verification:** Component test: the timeline ends and renders the intro message; `grep`/review confirms no animated `top/left/width/height` declarations; AC-4 visual check.
 
 ### T-E2 — Stagger `PooPiece` reveal via `animation-delay`
 
@@ -249,22 +249,22 @@ A (scaffold) ─→ B (machine/store + proof tests) ─→ C (screens) ─→ D 
 
 ### T-F1 — Strike path end-to-end integration test
 
-- **Description:** Integration test through store + machine: `game → ROUND_ENDED(failure) → strikes++` per failed round; when `strikes > 6` (STRIKE_LIMIT guard) the next failure routes to `postGame` (loss) instead of `postLevel` (design §4.9, R-8.1a, R-9.2, AC-10). Assert the intermediate failures ≤ 6 still route to `postLevel` and increment exactly once each.
-- **Verification:** `npx vitest run` on the integration file → green: 7th failure → `postGame`; first 6 → `postLevel`. `npx tsc --noEmit` clean.
+- **Description:** Integration test through store + machine: `game → ROUND_ENDED(failure) → strikes++` per failed round; when `strikes > 6` the Post-Level auto-advance routes to Post-Game (design §4.9, R-8.1, R-9.2, AC-10). Assert the intermediate failures ≤ 6 still route to `postLevel` and increment exactly once each.
+- **Verification:** `npx vitest run` on the integration file → green: all failures → Post-Level; first six results → Levels; seventh result → Post-Game. `npx tsc --noEmit` clean.
 
 ### T-F2 — Victory final-level path test
 
-- **Description:** Integration test: `currentLevel = 10`, `ROUND_ENDED(success)` → routes directly to `victory` — **not** Levels (R-7.4, R-0.2b, resolved Q-1, AC-11); intermediate-level success → `postLevel` and `currentLevel` advances on exit (R-7.2).
+- **Description:** Integration test: `currentLevel = 10`, `ROUND_ENDED(success)` → Post-Level → `RESULT_ACK` → Victory (R-7.4, R-0.2b, resolved Q-1, AC-11); intermediate-level success → `postLevel` and `currentLevel` advances on exit (R-7.2).
 - **Verification:** `npx vitest run` → green for both branches.
 
 ### T-F3 — Restart / exit semantics test
 
-- **Description:** Store test for both terminal screens' buttons: `TAP_RESTART` → `resetProgress()` (strikes zeroed, `currentLevel = 1`, R-8.4) then Levels; `TAP_EXIT` → Info **without** resetting strikes/level (design §4.9). Applies identically to `postGame` (loss) and `victory` (win). Satisfies R-8.2a/b, AC-10.
-- **Verification:** `npx vitest run` → green: restart clears state, exit preserves it.
+- **Description:** Store test for both terminal screens' buttons: `TAP_RESTART` → `resetProgress()` (strikes zeroed, `currentLevel = 1`, R-8.4) then Levels; `TAP_EXIT` → Info; pressing Start afterward resets the completed run (design §4.9). Applies identically to `postGame` (loss) and `victory` (win). Satisfies R-8.3a/b, AC-10.
+- **Verification:** `npx vitest run` → green: restart clears state immediately; Start clears the completed run after exit.
 
 ### T-F4 — Playwright setup + happy-path E2E
 
-- **Description:** Configure Playwright (plan §5.2) and write `e2e/flow-happy.spec.ts`: Loading → auto-Info → tap **"התחל"** → Levels (marker on 1) → tap level 1 → pre-game → game → success → Post-Level auto-advances (3 s) → Levels with marker on **2** (AC-1, AC-2, AC-3, AC-9). Include the dev-only `?test=1` timer override (1 s) per plan §5.2 — guarded, not a production feature.
+- **Description:** Configure Playwright (plan §5.2) and write `e2e/flow-happy.spec.ts`: Loading → auto-Info → tap **"התחל"** → Levels (marker on 1) → tap level 1 → pre-game → game → success → Post-Level auto-advances (3 s) → Levels with marker on **2** (AC-1, AC-2, AC-3, AC-9). Collect pieces through their actual buttons using pointer and keyboard input.
 - **Verification:** `npx playwright test e2e/flow-happy.spec.ts` → green at 375×667 and 1280×800.
 
 ### T-F5 — Continuity E2E (AC-5)
@@ -279,7 +279,7 @@ A (scaffold) ─→ B (machine/store + proof tests) ─→ C (screens) ─→ D 
 
 ### T-F7 — Strikes + final-level E2E
 
-- **Description:** `e2e/strikes.spec.ts`: fail level 1 seven times with the 1 s timer override → **Post-Game (loss, "הפסדת", sad)** → tap **"התחל מחדש"** → Levels at level 1 → tap **"סיים"** → Info (AC-10). `e2e/final-level.spec.ts`: seed `currentLevel = 10`, succeed → **Victory ("ניצחת!", happy)** (AC-11).
+- **Description:** `e2e/strikes.spec.ts`: settle level 1 as a failure seven times via the dev-only store hook → final failure result → **Post-Game (loss, "הפסדת", sad)** → tap **"התחל מחדש"** → Levels at level 1 → tap **"סיים"** → Info (AC-10). `e2e/final-level.spec.ts`: seed `currentLevel = 10`, collect all 24 pieces → result → **Victory ("ניצחת!", happy)** (AC-11).
 - **Verification:** `npx playwright test e2e/strikes.spec.ts e2e/final-level.spec.ts` → green.
 
 ### T-F8 — RTL E2E + manual RTL QA (AC-13)
@@ -289,7 +289,7 @@ A (scaffold) ─→ B (machine/store + proof tests) ─→ C (screens) ─→ D 
 
 ### T-F9 — **Final verification against spec §7 acceptance criteria**
 
-- **Description:** Walk **every** acceptance criterion AC-1 → AC-14 in spec §7 and demonstrate each with evidence (unit test name, E2E spec name, or screenshot/manual note). Confirm cross-cutting items: zero new runtime deps (design §6.2), `tsc --noEmit` clean, `vitest run` green, `playwright run` green, both non-negotiable proofs (T-B5 compile-time, T-B7 runtime) present and mutation-checked, and every resolved open question (Q-1…Q-6, spec §8) implemented as a constant/behavior — **no leftover provisional flags**.
+- **Description:** Walk **every** acceptance criterion AC-1 → AC-14 in spec §7 and demonstrate each with evidence (unit test name, E2E spec name, or screenshot/manual note). Confirm cross-cutting items: zero new runtime deps (design §6.2), `tsc --noEmit` clean, `vitest run` green, `playwright run` green, both non-negotiable proofs (T-B5 compile-time, T-B7 runtime) present and mutation-checked, and every resolved open question (Q-1…Q-7, spec §8) implemented as a constant/behavior — **no leftover provisional flags**.
 - **Verification:** Completed AC-1…AC-14 checklist table committed to the PR description with a link/command per AC; all commands green:
   - `npx tsc --noEmit`
   - `npx vitest run`

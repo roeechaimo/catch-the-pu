@@ -22,16 +22,19 @@ export function TerminalScreen({
   return (
     <main
       data-testid="terminal-screen"
-      className="flex h-dvh flex-col items-center justify-center gap-8 p-6"
+      className="game-panel terminal-panel"
+      data-mood={mood}
     >
       <h1
         data-testid={titleTestId}
-        className="text-4xl font-extrabold text-stone-800"
+        className="game-title"
       >
         {title}
       </h1>
 
-      <div data-testid="terminal-buttons" className="flex flex-col gap-3 sm:flex-row">
+      {children}
+
+      <div data-testid="terminal-buttons" className="terminal-buttons">
         {buttons.map((button) => (
           <button
             key={button.testId}
@@ -39,14 +42,12 @@ export function TerminalScreen({
             data-testid={button.testId}
             onClick={button.onClick}
             aria-label={button.label}
-            className="min-h-11 min-w-11 cursor-pointer rounded-2xl bg-amber-600 px-8 py-3 text-lg font-bold text-white transition hover:bg-amber-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
+            className="game-button"
           >
             {button.label}
           </button>
         ))}
       </div>
-
-      {children}
     </main>
   )
 }

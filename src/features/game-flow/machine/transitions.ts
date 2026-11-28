@@ -2,7 +2,6 @@ import type { LevelId } from '../store/level-config'
 import {
   isFinalLevel,
   isPlayableLevel,
-  outcomeIs,
   strikeLimitExceeded,
 } from './guards'
 import type {
@@ -26,6 +25,7 @@ export interface TransitionContext {
   readonly currentLevel: LevelId
   readonly strikesForCurrent: number
   readonly isFinal: boolean
+  readonly lastOutcome: Outcome | null
 }
 
 export interface TransitionResult {
@@ -144,21 +144,6 @@ export const ALLOWED_IDLE_PAIRS = {
 
 const IDLE_RESULT: TransitionResult = { next: null, effects: [] }
 
-function failureDestination(
-  ctx: TransitionContext,
-): { readonly next: Screen; readonly effects: readonly TransitionEffect[] } {
-  const strikesAfter = ctx.strikesForCurrent + 1
-  return strikeLimitExceeded(strikesAfter)
-    ? {
-        next: 'postGame',
-        effects: [{ type: 'INCREMENT_STRIKES', levelId: ctx.currentLevel }],
-      }
-    : {
-        next: 'postLevel',
-        effects: [{ type: 'INCREMENT_STRIKES', levelId: ctx.currentLevel }],
-      }
-}
-
 export const transitionTable = {
   loading: {
     ASSETS_READY: () => ({
@@ -198,26 +183,28 @@ export const transitionTable = {
     }),
   },
   game: {
-    ROUND_ENDED: (ev, ctx) => {
-      if (outcomeIs(ev.outcome, 'success')) {
-        return ctx.isFinal
-          ? { next: 'victory', phase: 'idle', effects: [] }
-          : {
-              next: 'postLevel',
-              phase: 'roundEnd',
-              effects: [{ type: 'ADVANCE_LEVEL' }],
-            }
-      }
-      const failure = failureDestination(ctx)
-      return {
-        next: failure.next,
-        phase: 'idle',
-        effects: failure.effects,
-      }
-    },
+    ROUND_ENDED: (ev, ctx) => ({
+      next: 'postLevel',
+      phase: 'roundEnd',
+      effects: ev.outcome === 'failure'
+        ? [{ type: 'INCREMENT_STRIKES', levelId: ctx.currentLevel }]
+        : [],
+    }),
   },
   postLevel: {
-    RESULT_ACK: () => ({ next: 'levels', phase: 'idle', effects: [] }),
+    RESULT_ACK: (_, ctx) => {
+      if (ctx.lastOutcome === 'success') {
+        return ctx.isFinal
+          ? { next: 'victory', effects: [] }
+          : { next: 'levels', effects: [{ type: 'ADVANCE_LEVEL' }] }
+      }
+      return {
+        next: ctx.lastOutcome === 'failure' && strikeLimitExceeded(ctx.strikesForCurrent)
+          ? 'postGame'
+          : 'levels',
+        effects: [],
+      }
+    },
   },
   postGame: {
     TAP_RESTART: () => ({
@@ -275,6 +262,7 @@ export function transition(
     currentLevel: input.currentLevel,
     strikesForCurrent: input.strikesByLevel[input.currentLevel] ?? 0,
     isFinal: isFinalLevel(input.currentLevel),
+    lastOutcome: input.lastOutcome,
   }
 
   return row(ev, ctx)

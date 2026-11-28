@@ -24,7 +24,7 @@ export function PostGameScreen() {
         },
       ]}
     >
-      <PooGlyph size={120} mood="sad" />
+      <PooGlyph size={178} mood="sad" />
     </TerminalScreen>
   )
 }

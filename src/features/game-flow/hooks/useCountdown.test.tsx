@@ -137,9 +137,7 @@ describe('useCountdown (design §4.5, R-5.3, R-5.6a)', () => {
     vi.mocked(performance.now).mockReturnValue(5000)
     document.dispatchEvent(new Event('visibilitychange'))
 
-    expect(store.getState().round!.remainingMs).toBeLessThanOrEqual(
-      store.getState().round!.remainingMs,
-    )
+    expect(store.getState().round!.remainingMs).toBe(25_000)
   })
 
   it('cleans up on unmount', () => {

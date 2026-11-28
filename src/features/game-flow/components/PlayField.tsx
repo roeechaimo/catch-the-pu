@@ -57,7 +57,6 @@ export function PlayField({
       ref={ref}
       data-testid="play-field"
       className={`relative w-full ${className}`}
-      style={{ aspectRatio: '16 / 10' }}
     >
       {typeof children === 'function' ? children(metrics) : children}
     </div>

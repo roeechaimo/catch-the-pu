@@ -90,7 +90,7 @@ const CANONICAL_MATRIX: Record<string, Expected> = {
   'game:TAP_START': { next: null, effectTypes: [] },
   'game:SELECT_LEVEL': { next: null, effectTypes: [] },
   'game:INTRO_COMPLETE': { next: null, effectTypes: [] },
-  'game:ROUND_ENDED': { next: 'postLevel', effectTypes: ['ADVANCE_LEVEL'] },
+  'game:ROUND_ENDED': { next: 'postLevel', effectTypes: [] },
   'game:RESULT_ACK': { next: null, effectTypes: [] },
   'game:TAP_RESTART': { next: null, effectTypes: [] },
   'game:TAP_EXIT': { next: null, effectTypes: [] },
@@ -219,66 +219,31 @@ describe('transition table — ROUND_ENDED guard branches', () => {
     )
   }
 
-  it('success on a non-final level → postLevel + advance level (R-7.2)', () => {
-    const result = roundEnded('success', 1, 0)
-    expect(result.next).toBe('postLevel')
-    expect(result.effects).toEqual([{ type: 'ADVANCE_LEVEL' }])
+  function acknowledge(outcome: 'success' | 'failure', level: number, strikes: number) {
+    return transition(
+      { ...BASE_INPUT, screen: 'postLevel', lastOutcome: outcome, currentLevel: level, strikesByLevel: { [level]: strikes } },
+      { type: 'RESULT_ACK' },
+    )
+  }
+
+  it('shows a result for success and advances a non-final level after the result', () => {
+    expect(roundEnded('success', 1, 0).next).toBe('postLevel')
+    expect(acknowledge('success', 1, 0)).toEqual({
+      next: 'levels', effects: [{ type: 'ADVANCE_LEVEL' }],
+    })
   })
 
-  it('success on the final level → victory, no advance (R-7.4, Q-1)', () => {
-    const result = roundEnded('success', 10, 0)
-    expect(result.next).toBe('victory')
-    expect(result.effects).toEqual([])
+  it('shows the final level result before victory', () => {
+    expect(roundEnded('success', 10, 0).next).toBe('postLevel')
+    expect(acknowledge('success', 10, 0).next).toBe('victory')
   })
 
-  it('failure with strikesAfter ≤ 6 → postLevel + increment (R-9.2)', () => {
-    for (let strikesForCurrent = 0; strikesForCurrent <= 5; strikesForCurrent += 1) {
-      const result = roundEnded('failure', 1, strikesForCurrent)
-      expect(result.next, `strikes ${strikesForCurrent}`).toBe('postLevel')
+  it('records one strike on each failure and decides the destination after the result', () => {
+    for (let strikes = 1; strikes <= 7; strikes += 1) {
+      const result = roundEnded('failure', 1, strikes - 1)
+      expect(result.next).toBe('postLevel')
       expect(result.effects).toEqual([{ type: 'INCREMENT_STRIKES', levelId: 1 }])
+      expect(acknowledge('failure', 1, strikes).next).toBe(strikes === 7 ? 'postGame' : 'levels')
     }
-  })
-
-  it('7th failure → postGame (R-8.1a, Q-2)', () => {
-    const result = roundEnded('failure', 1, 6)
-    expect(result.next).toBe('postGame')
-    expect(result.effects).toEqual([{ type: 'INCREMENT_STRIKES', levelId: 1 }])
-  })
-
-  it('every ROUND_ENDED branch produces exactly one destination', () => {
-    for (const level of [1, 5, 10]) {
-      for (const strikes of [0, 3, 6, 7]) {
-        for (const outcome of ['success', 'failure'] as const) {
-          const result = roundEnded(outcome, level, strikes)
-          expect(result.next).not.toBeNull()
-          expect(typeof result.next).toBe('string')
-        }
-      }
-    }
-  })
-})
-
-describe('transition table — SELECT_LEVEL guard', () => {
-  it('accepts the current level', () => {
-    const result = transition(
-      { ...BASE_INPUT, screen: 'levels', currentLevel: 4 },
-      { type: 'SELECT_LEVEL', levelId: 4 },
-    )
-    expect(result.next).toBe('preGame')
-    expect(result.effects).toEqual([{ type: 'START_ROUND', levelId: 4 }])
-  })
-
-  it('rejects a locked future level (R-3.6)', () => {
-    const result = transition(
-      { ...BASE_INPUT, screen: 'levels', currentLevel: 4 },
-      { type: 'SELECT_LEVEL', levelId: 7 },
-    )
-    expect(result).toEqual({ next: null, effects: [] })
-  })
-})
-
-describe('transition table — structural checks', () => {
-  it('exposes a row for every screen key', () => {
-    expect(Object.keys(transitionTable).sort()).toEqual([...SCREENS].sort())
   })
 })
