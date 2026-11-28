@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { dragPiece } from './drag-piece'
 
 const TEST_QS = '?test=1'
 
@@ -21,10 +22,11 @@ test.describe('final level victory (AC-11)', () => {
     await expect(page.locator('[data-testid="pre-game-screen"]')).toBeVisible()
 
     await expect(page.getByTestId('game-screen')).toBeVisible({ timeout: 15_000 })
+    const bin = page.getByTestId('trash-can')
     const pieces = page.getByRole('button', { name: 'אסוף חתיכת קקי' })
     await expect(pieces).toHaveCount(26)
     for (let i = 0; i < 26; i += 1) {
-      await pieces.first().click()
+      await dragPiece(page, pieces.first(), bin)
     }
     await expect(page.getByTestId('post-level-title')).toHaveText('הצלחת')
     await expect(page.getByTestId('trash-count')).toHaveText('26')

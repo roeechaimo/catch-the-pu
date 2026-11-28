@@ -174,7 +174,7 @@ A (scaffold) ─→ B (machine/store + proof tests) ─→ C (screens) ─→ D 
 
 ### T-C5 — Implement `GameScreen` HUD (container contract only)
 
-- **Description:** `screens/GameScreen.tsx` + `components/CountdownTimer.tsx`: clock + countdown at **top** (R-5.3), trash can at **bottom** with live collected count starting at **"0"** (R-5.1, R-5.2, AC-6), renders the **same** `PooPiece` component from the same `round.pieceLocations` store field (R-5.4, AC-5). Play-field container + coordinate contract exposed for the gameplay feature — **no hit-testing, no drag physics, no scoring here** (risk #7, design scope boundary). Timer *hook* lands in Phase D; render `remainingMs` from the store for now.
+- **Description:** `screens/GameScreen.tsx` + `components/CountdownTimer.tsx`: clock + countdown at **top** (R-5.3), trash can at **bottom** with live collected count starting at **"0"** (R-5.1, R-5.2, AC-6), renders draggable pieces with the same artwork and `round.pieceLocations` (R-5.4, AC-5). Capture pointer input for piece drags, check drops against the bin, and keep keyboard activation and the custom glove cursor (R-5.5).
 - **Verification:** Component test: initial render → count `"0"`, `Math.ceil(remainingMs/1000)` seconds displayed; piece DOM elements' coordinates deep-match `round.pieceLocations`. `npx tsc --noEmit` clean.
 
 ### T-C6 — Implement `PostLevelScreen` (variant-driven)
@@ -264,7 +264,7 @@ A (scaffold) ─→ B (machine/store + proof tests) ─→ C (screens) ─→ D 
 
 ### T-F4 — Playwright setup + happy-path E2E
 
-- **Description:** Configure Playwright (plan §5.2) and write `e2e/flow-happy.spec.ts`: Loading → auto-Info → tap **"התחל"** → Levels (marker on 1) → tap level 1 → pre-game → game → success → Post-Level auto-advances (3 s) → Levels with marker on **2** (AC-1, AC-2, AC-3, AC-9). Collect pieces through their actual buttons using pointer and keyboard input.
+- **Description:** Configure Playwright (plan §5.2) and write `e2e/flow-happy.spec.ts`: Loading → auto-Info → tap **"התחל"** → Levels (marker on 1) → tap level 1 → pre-game → game → success → Post-Level auto-advances (3 s) → Levels with marker on **2** (AC-1, AC-2, AC-3, AC-9). Collect pieces using mouse or touch drag and keyboard activation. Verify that clicks and missed drops preserve the count and that the glove stays visible after collection.
 - **Verification:** `npx playwright test e2e/flow-happy.spec.ts` → green at 375×667 and 1280×800.
 
 ### T-F5 — Continuity E2E (AC-5)

@@ -1,5 +1,7 @@
+import { useRef } from 'react'
+import { DraggablePooPiece } from '../components/DraggablePooPiece'
 import { CountdownTimer } from '../components/CountdownTimer'
-import { PooPiece, pooPieceStyle } from '../components/PooPiece'
+import { pooPieceStyle } from '../components/PooPiece'
 import { RoundYard } from '../components/RoundYard'
 import glove from '../art/glove.webp'
 import { useGameFlow, useGameFlowStore } from '../store/game-flow-context'
@@ -12,6 +14,7 @@ export function GameScreen() {
   const pieceLocations = useGameFlow((s) => s.round?.pieceLocations ?? EMPTY_PIECES)
   const collectedCount = useGameFlow((s) => s.round?.collectedCount ?? 0)
   const collectedIds = useGameFlow((s) => s.round?.collectedPieceIds)
+  const binRef = useRef<HTMLDivElement>(null)
   const store = useGameFlowStore()
   const syncCountdown = useCountdown()
 
@@ -24,12 +27,27 @@ export function GameScreen() {
   const firstPiece = pieceLocations[0]
 
   return (
-    <RoundYard playing count={collectedCount} hud={<CountdownTimer />}>
+    <RoundYard
+      playing
+      count={collectedCount}
+      binRef={binRef}
+      hud={
+        <div className="game-hud">
+          <CountdownTimer />
+          {collectedCount === 0 && <p className="drag-instruction">גרור את הקקי לפח</p>}
+        </div>
+      }
+    >
       {pieceLocations.filter((coord) => !collectedIds?.includes(coord.id)).map((coord) => (
-        <PooPiece key={coord.id} coord={coord} pieceId={coord.id} onCollect={() => collectPiece(coord.id)} />
+        <DraggablePooPiece
+          key={coord.id}
+          coord={coord}
+          binRef={binRef}
+          onCollect={() => collectPiece(coord.id)}
+        />
       ))}
       {firstPiece && collectedCount === 0 && (
-        <img className="tap-hint" src={glove} alt="" width={49} style={pooPieceStyle(firstPiece)} />
+        <img className="drag-hint" src={glove} alt="" width={49} style={pooPieceStyle(firstPiece)} />
       )}
     </RoundYard>
   )

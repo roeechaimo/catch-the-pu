@@ -65,7 +65,7 @@ One root store owns: FSM screen state, current level, per-level strike counts, a
 
 ### 3.3 Declarative, GPU-friendly animations
 
-The dog uses Web Animations transform keyframes. CSS handles piece reveals, the hand hint, and short screen fades. Both round phases reuse the illustrated RoundYard and its coordinate container.
+The dog uses Web Animations transform keyframes. CSS handles piece reveals, the illustrated cursor and hint, and short screen fades. Both round phases reuse the illustrated RoundYard and its coordinate container.
 
 ## 4. Technical Architecture
 
@@ -166,10 +166,10 @@ GameFlowStore {
 
 1. When `startRound(levelId)` fires (entering Pre-game), piece coordinates are resolved **once** from `level-config` (deterministic seeded generation or static per-level arrays) and written into `round.pieceLocations`.
 2. `PreGameScreen` renders the dog animation and, mounts each `PooPiece` at its configured coordinates when the dog crouches there.
-3. On transition to Game, `GameScreen` renders the **same `PooPiece` component at the same coordinates** from the same store field. Zero re-computation, zero drift.
+3. On transition to Game, `GameScreen` renders draggable buttons at the same coordinates from the store.
 4. Coordinates are stored as **normalized units** (0–1 relative to the play-field container), converted to pixels at render time. This makes the invariant hold across mobile/desktop viewport sizes (NFR-3) without per-breakpoint regeneration — a second, free correctness win.
 
-The `PooPiece` component itself is shared between both screens (same module, same asset, NFR-6), so visual and positional identity are guaranteed by construction, not by discipline.
+Both types of piece share the art, sizing, and position helper (NFR-6).
 
 ### 4.4 Screen/UI Flow & Routing Approach (TanStack Start)
 
@@ -225,7 +225,7 @@ This table *is* the spec's §5.0 flow chart, rendered executable. Dead-end-freed
 **Design — `useCountdown` hook, `setInterval`-driven, not rAF:**
 
 - A single `setInterval` at **250 ms granularity** decrements `round.remainingMs` via the store's `tick(deltaMs)` action. 250 ms is imperceptible for a seconds-level countdown yet costs ~4 store updates/second — orders of magnitude cheaper than rAF (60 updates/s), aligning with the Performance objective.
-- The display formats `Math.ceil(remainingMs / 1000)` as M:SS. Interval callbacks, visibility changes, and pickups use the same `performance.now()` delta calculation. The store rejects pickups at zero.
+- The display formats `Math.ceil(remainingMs / 1000)` as M:SS. Interval callbacks, visibility changes, and pickups use the same `performance.now()` delta calculation. The store rejects pickups at zero. GameScreen samples the clock immediately before accepting a drop.
 - **Pause discipline:** the interval is created on entering `phase: 'playing'` and torn down on `phase: 'roundEnd'` or unmount (cleanup in hook). React 18 StrictMode double-invoke safety is handled by idempotent start/stop.
 - **Why not rAF?** rAF couples the timer to display refresh (battery cost on mobile, unnecessary precision). The countdown samples elapsed time every 250 ms, and input samples immediately before collection.
 - `remainingMs` at the moment of settlement is snapshotted into the outcome payload — the Post-Level screen renders the frozen value, immune to any later timer drift.
@@ -255,7 +255,7 @@ Constraint: **Speed & Performance are project priorities #1 and #2.** Strategy: 
 | Dog enters & poops (R-4.2) | Pre-game | Web Animations walk and crouch keyframes visit the configured positions in order | Compositor-driven; JS only schedules phase boundaries |
 | Poo piece reveal | Pre-game | CSS `opacity` and `scale` animation starts when each piece mounts | One scheduled callback per deposit |
 | "יאלה מתחילים" fade-in | Pre-game | Speech bubble is rendered after the dog timeline | — |
-| Hand/palm cursor lift (R-5.5) | Game | Decorative CSS-animated glove and native piece buttons | Pointer, touch, and keyboard share collection |
+| Hand/palm cursor lift (R-5.5) | Game | Illustrated mouse cursor, touch hint and Pointer Events with capture | A release over the bin collects the piece. Focused buttons also support keyboard activation. |
 | Screen transitions | Except Post-Level | Short CSS fade on mount | Post-Level appears with no animation |
 | Timer digit change | Game | No animation (plain text swap) | Avoid gratuitous motion |
 
@@ -328,7 +328,7 @@ The flow feature owns the *contract shape*; level *content* is fixed by the spec
 | 4 | **Timer drift / background-tab throttling** (interval pauses when tab hidden; round could stall) | Medium | Medium — stuck round = dead-end | Use full elapsed time on each interval, visibility change, and pickup; settle expiry through the same round-end path |
 | 5 | **Strike-limit constant diverges from verbatim Hebrew copy** (Q-2) | Medium | Low–Medium — fairness/legal-copy mismatch | Single `STRIKE_LIMIT` constant referenced by both guard and copy string builder |
 | 6 | **Animation jank on low-end mobile** (target audience is casual B2C — broad device range) | Medium | High — project priority #2 violated | Compositor-only animation rules (§4.7); no animation libraries; QA on a low-end device matrix |
-| 7 | **Collection input** | Medium | High — pieces may become unreachable | Native buttons with 44 px targets, bounded spacing, and browser coverage |
+| 7 | **Collection input** | Medium | High — pieces may become unreachable | Native buttons with 44 px targets, bounded spacing, and browser coverage for touch, mouse, keyboard and rejected drops |
 | 8 | **SSR/client hydration mismatch** on animated screens | Low | Medium — console errors, flicker | Game screens render deterministic initial state post-hydration; animations start only after mount (no SSR-only animation state) |
 | 9 | **Approved decisions drift out of code** (Q-2 boundary, Q-3 "ניצחת!" copy, Q-4 3 s timings, Q-6 level table) | Low (resolved) | Medium — behavior/copy mismatch with spec | Decisions encoded in single constants/guards/level-config (§4.11); flag review against spec §8 |
 
@@ -355,7 +355,7 @@ The flow feature owns the *contract shape*; level *content* is fixed by the spec
 | :--------- | :-- | :----- |
 | Level design/content feature | `level-config` content (piece **coordinates**) | **Contract defined here (§4.11); counts & times fixed by spec §5.10** — coordinate positions are the level-design concern; flow ships a deterministic generator producing exactly `target` locations |
 | Game artwork | Yard and six sprites | Optimized WebP files in `src/features/game-flow/art`; decoded via the loader |
-| Collection | Pickups and counter | Native piece buttons call the store through GameScreen |
+| Collection | Pickups and counter | Piece buttons call the store through GameScreen after a valid drag or keyboard activation |
 
 ### 6.4 Environment / Tooling
 

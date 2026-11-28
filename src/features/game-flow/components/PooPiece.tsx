@@ -13,38 +13,20 @@ export function PooPiece({
   coord,
   pieceId,
   size = 40,
-  onCollect,
   hidden = false,
 }: {
   coord: PieceCoord
   pieceId?: string
   size?: number
-  onCollect?: () => void
   hidden?: boolean
 }) {
-  const position = {
-    'data-testid': pieceId ? `poo-piece-${pieceId}` : 'poo-piece',
-    style: { ...pooPieceStyle(coord), opacity: hidden ? 0 : 1 },
-  }
-  const glyph = <PooGlyph size={size} mood="neutral" />
-
-  if (onCollect) {
-    return (
-      <button
-        {...position}
-        type="button"
-        className="play-piece -translate-x-1/2 -translate-y-1/2 play-piece--collectible"
-        aria-label="אסוף חתיכת קקי"
-        onClick={onCollect}
-      >
-        {glyph}
-      </button>
-    )
-  }
-
   return (
-    <div {...position} className="play-piece -translate-x-1/2 -translate-y-1/2 animate-poo-reveal">
-      {glyph}
+    <div
+      data-testid={pieceId ? `poo-piece-${pieceId}` : 'poo-piece'}
+      style={{ ...pooPieceStyle(coord), opacity: hidden ? 0 : 1 }}
+      className="play-piece -translate-x-1/2 -translate-y-1/2 animate-poo-reveal"
+    >
+      <PooGlyph size={size} mood="neutral" />
     </div>
   )
 }

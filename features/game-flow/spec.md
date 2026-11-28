@@ -40,7 +40,7 @@ This feature is the **skeleton of the entire product** — every other feature (
 
 ## 3. Non-Goals
 
-- **Gameplay physics** such as drag-and-drop and collisions. Collection uses direct tap, click, or keyboard activation.
+- **Simulation physics** such as collisions between pieces. Collection uses a direct drag onto the bin or keyboard activation.
 - **Level content/design** — level count, per-level piece targets, and time limits are spec'd in §5.10; out of scope here are the exact **piece coordinates**, difficulty curves, and level art/difficulty pacing.
 - **Persistence across sessions** (accounts, saving progress to a server, leaderboards).
 - **Audio/sound design.**
@@ -153,7 +153,7 @@ Victory or Post-Game: "התחל מחדש" → Levels (level 1)
 | R-5.2 | The trash can displays the **number of poo pieces collected so far**, starting at **"0"** at round start. The count updates in real time as pieces are collected. |
 | R-5.3 | A **clock/timer image** is displayed at the **top** of the screen, next to a **countdown timer** showing the time remaining for the level. |
 | R-5.4 | The **poo pieces appear at the same screen locations** established during the pre-game animation (continuity from R-4.6). |
-| R-5.5 | A **hand/palm hint** points to the first piece until the first pickup. Players can tap, click, or use Enter/Space on a focused piece to lift it into the bin. The piece disappears and the bin count increases once. |
+| R-5.5 | The illustrated glove remains the mouse cursor throughout play. On touch screens, an illustrated hint points to the first piece. Players drag pieces with a mouse or finger and release over the bin. A valid drop removes the piece and increases the count once. A click or a drop outside the bin leaves it in its original spot. Enter or Space on a focused piece provides keyboard collection. |
 | R-5.6 | The round ends when **either**: (a) the **timer reaches 0** → **failure**; or (b) the level's **completion condition** is met — all `target` poo pieces collected per §5.10 → **success**. Exactly one terminal condition must fire — never both simultaneously (Q-6). |
 | R-5.7 | On every round end, the flow navigates to the **Result screen** (§5.6). |
 | R-5.8 | If completion and zero time are observed in the same update, completion wins for pieces already accepted. Input received after expiry is rejected. |

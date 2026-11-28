@@ -52,7 +52,7 @@ These come straight from the product owner and are legally/UX-critical. Test for
 
 1. **FSM over routes** — a pure `transition(state, event)` table (`satisfies`-checked, compile-time exhaustive `Screen × Event` assertion) is the **only** navigation authority. Components dispatch events; the store executes effects; the router adapter is the only module that calls `navigate`. No component may `navigate()`.
 2. **Single `/play` route** hosts both Pre-game and Game (`phase` distinguishes them). URL doesn't change on the "יאלה מתחילים" handoff.
-3. **Continuity invariant (AC-5)** — `round.pieceLocations` is resolved **once** at `startRound(levelId)` from `level-config` and rendered by the *same* `PooPiece` component on both Pre-game and Game screens. Normalized 0–1 coordinates; `left/top` percentages + `translate(-50%,-50%)` (compositor-safe and RTL-agnostic).
+3. **Continuity invariant (AC-5)** — `round.pieceLocations` is resolved **once** at `startRound(levelId)` from `level-config` and rendered in both phases using the same artwork and positioning helper. Normalized 0–1 coordinates; `left/top` percentages + `translate(-50%,-50%)` (compositor-safe and RTL-agnostic).
 4. **Exactly-one outcome (NFR-4)** — all round-end triggers funnel into write-once `settleRound(outcome)`. First writer wins; second is a dev-logged no-op. `phase='roundEnd'` stops the timer, making further triggers structurally impossible.
 5. **Strike accounting** — increments happen in exactly one place (the `game → postLevel(failure)` transition). The Post-Level result auto-advances to Post-Game at `strikes > 6`. Restart resets immediately. Exit returns to Info, where Start begins a fresh run.
 6. **Victory (AC-11)** — every success shows Post-Level for 3 s. Its auto-advance routes a level 12 win to Victory and advances intermediate wins to the next level.
@@ -60,6 +60,7 @@ These come straight from the product owner and are legally/UX-critical. Test for
 8. **RTL** — `dir="rtl"` `lang="he"` set once in `__root.tsx`. Ban physical `left/right/ml/mr` for layout (use Tailwind logical utilities `ms/me/ps/pe/start/end`). Exception: `PooPiece` absolute positioning per rule 3 (comment the exception).
 9. **Timer** — 250 ms `setInterval` → `store.tick`, gated to `phase==='playing'` (countdown never runs during the intro). Elapsed-time correction on interval, visibility changes, and pickups. StrictMode-idempotent start/stop.
 10. **Only locked stack** — TanStack Start, TypeScript, TailwindCSS, Zustand, functional components. No class components. Dev-deps only for tests (`vitest`, `happy-dom`, `@playwright/test`).
+11. **Collection** — drag a piece onto the illustrated bin by mouse or touch. Releasing elsewhere returns it to the grass. The glove cursor remains active throughout the round, and Enter or Space collects a focused piece.
 
 ---
 
