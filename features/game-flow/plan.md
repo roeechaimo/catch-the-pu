@@ -45,7 +45,7 @@ src/
 │   ├── machine/
 │   │   ├── events.ts                # GameFlowEvent discriminated union
 │   │   ├── transitions.ts           # Pure transition table (`satisfies`-checked)
-│   │   └── guards.ts                # isFinalLevel, strikeLimitExceeded, outcome guards
+│   │   └── guards.ts                # isFinalLevel, attemptLimitReached, outcome guards
 │   ├── store/
 │   │   ├── game-flow.store.ts       # Single root Zustand store (create<T> + actions)
 │   │   ├── level-config.ts          # Level contract — 12 levels (spec §5.10)
@@ -107,7 +107,7 @@ interface LevelConfig {
   readonly completionCondition: { readonly type: 'collectAll'; readonly target: number };
 }
 
-const STRIKE_LIMIT = 6;                       // shared by guard AND Hebrew copy builder (risk #5)
+const MAX_ATTEMPTS_PER_LEVEL = 5;                       // shared by guard AND Hebrew copy builder (risk #5)
 ```
 
 - Export `LEVELS: readonly LevelConfig[]` with the **12 levels fixed by spec §5.10** (targets 8/10/12/12/14/16/18/20/22/24/24/26; times 30s for L1–3, 20s for L4–10, 16s for L11–12) and helpers `getLevel(id)`, `isFinalLevel(id)` — level count derived **only** from `LEVELS.length` (12).
@@ -180,7 +180,7 @@ Key enforcement points:
 
 - The table object is declared with `satisfies TransitionTable`.
 - A **catch-all exhaustiveness assertion** compiles the *full* product: `type _AssertAll = AssertNever<MissingTransition>` — concretely, a helper type that verifies every `(Screen, EventType)` pair is either present in the table or explicitly listed in an `AllowedIdlePairs` set (the legal no-ops, e.g. `RESULT_ACK` outside `postLevel`). **Adding a Screen or an Event without updating the table must fail `tsc`.**
-- Guards live in `guards.ts` as pure functions taking `(state, ev)` → boolean, referenced by name inside table entries — never inline boolean expressions — so the tie-break policy (success-wins) and `STRIKE_LIMIT` boundary are one-line changes.
+- Guards live in `guards.ts` as pure functions taking `(state, ev)` → boolean, referenced by name inside table entries — never inline boolean expressions — so the tie-break policy (success-wins) and `MAX_ATTEMPTS_PER_LEVEL` boundary are one-line changes.
 
 ### 2.5 Root Zustand store (`store/game-flow.store.ts`)
 
@@ -255,7 +255,7 @@ Design rules to hold during implementation:
 | File | Responsibility |
 | :--- | :------------- |
 | `src/features/game-flow/machine/events.ts` | `GameFlowEvent` union (§2.3). |
-| `src/features/game-flow/machine/guards.ts` | `isFinalLevel`, `strikeLimitExceeded(strikes)` (`> STRIKE_LIMIT`), `successWinsTie` policy hook. |
+| `src/features/game-flow/machine/guards.ts` | `isFinalLevel`, `attemptLimitReached(strikes)` (`> MAX_ATTEMPTS_PER_LEVEL`), `successWinsTie` policy hook. |
 | `src/features/game-flow/machine/transitions.ts` | Full transition table per design §4.4 + exhaustiveness assertion (§2.4). Side effects expressed as descriptors executed by `dispatch`. |
 | `src/features/game-flow/store/game-flow.store.ts` | Complete all actions: `dispatch` runs table → applies state + effects; `startRound` generates/copies `pieceLocations` from `level-config`; `resetProgress`; strike increment **only** on the `game → postLevel(failure)` transition; `settleRound` write-once. |
 | `src/features/game-flow/store/level-config.ts` | 12 concrete levels per spec §5.10 (targets + time limits) with a deterministic location generator producing exactly `target` normalized coords. |
@@ -307,7 +307,7 @@ Build in flow order; each screen is presentational + store-subscribing (dispatch
 
 | Task | Files |
 | :--- | :---- |
-| Strike path end-to-end: `ROUND_ENDED(failure)` increments strikes and opens Post-Level; `RESULT_ACK` routes to Post-Game if strikes exceed 6. | verify in `transitions.ts` + integration test |
+| Strike path end-to-end: `ROUND_ENDED(failure)` increments strikes and opens Post-Level; `RESULT_ACK` routes to Post-Game if strikes reach 5. | verify in `transitions.ts` + integration test |
 | Victory path: success on level 12 → Post-Level → `RESULT_ACK` → Victory (R-7.4) | same |
 | Restart/exit semantics on both terminal screens: `resetProgress()` on restart only; "סיים" keeps state (design §4.9) | store test |
 | Full E2E suite | `e2e/game-flow.spec.ts` (see §5) |
@@ -338,7 +338,7 @@ function transition(
 | Guard | Signature | Rule |
 | :--- | :-------- | :--- |
 | `isFinalLevel` | `(levelId) => boolean` | `levelId === LEVELS.length` |
-| `strikeLimitExceeded` | `(strikes: number) => boolean` | `strikes > STRIKE_LIMIT` (=6 → 7 attempts total, resolved Q-2) |
+| `attemptLimitReached` | `(strikes: number) => boolean` | `strikes >= MAX_ATTEMPTS_PER_LEVEL` (five attempts total, resolved Q-2) |
 | `outcomeIs` | `(o: Outcome, want: Outcome) => boolean` | used by table rows |
 | `successWinsTie` | policy hook | Encoded once; both `useRoundEnd` watchers consult `settleRound`'s write-once guard, so a "tie" resolves to whichever wins the race — to honor *success wins ties* deterministically, `useRoundEnd` checks the **completion condition first** within the same effect pass before the timer branch. |
 
@@ -388,7 +388,7 @@ When a transition produces multiple effects (e.g. `ROUND_ENDED` → `INCREMENT_S
 | File | Coverage |
 | :--- | :------- |
 | `machine/transitions.test.ts` | **Exhaustive table coverage:** iterate every `Screen × EventType` pair; assert the produced `next`/`effects` against an expected-matrix literal — a missing or extra row fails the test even if types were loosened. Include: every row of design §4.4; illegal pairs → `next: null`; every outcome routes to Post-Level; verify terminal and Levels branches on `RESULT_ACK`. |
-| `machine/guards.test.ts` | Boundary: `strikeLimitExceeded(6) === false`, `(7) === true`; `isFinalLevel` on the real 12-level config (`isFinalLevel(12) === true`, `isFinalLevel(11) === false`). |
+| `machine/guards.test.ts` | Boundary: `attemptLimitReached(4) === false`, `(5) === true`; `isFinalLevel` on the real 12-level config (`isFinalLevel(12) === true`, `isFinalLevel(11) === false`). |
 | `store/game-flow.store.test.ts` | **`settleRound` race:** call `settleRound('failure')` then `settleRound('success')` synchronously → outcome stays `'failure'`, only one `ROUND_ENDED` recorded, second is a warned no-op; reverse order → `'success'`. Also: `tick` no-op outside `playing`; strike increment happens exactly once per failed round; `resetProgress` zeroes strikes + level. |
 | `store/continuity.test.ts` | `startRound(id)` generates exactly `LEVELS[id].target` piece locations; the pre-game reveal index and the game-render input reference the same stored coords (AC-5 at the data layer). |
 | `store/router-adapter.test.ts` | Fake router: screen change issues correct `to`/`replace`; `syncFromRoute('/play')` while `screen='levels'` redirects to `/levels` (risk #3). |
@@ -404,7 +404,7 @@ When a transition produces multiple effects (e.g. `ROUND_ENDED` → `INCREMENT_S
 | `e2e/continuity.spec.ts` (**AC-5**) | Enter level 1 → after pre-game, capture `pieceLocations` bounding boxes from the DOM → trigger round start → assert Game-screen `PooPiece` boxes match within **0.5 px tolerance** at two viewport sizes (375×667, 1280×800). |
 | `e2e/dead-end.spec.ts` (**AC-14**) | Table-driven walkthrough: for each screen, enumerate visible interactive elements, assert ≥1 yields a new legal screen; cover both Post-Level variants (force success/failure via the dev-only store hook). |
 | `e2e/flow-happy.spec.ts` | Loading → auto Info → "התחל" → Levels → tap level 1 → pre-game → game → success → Post-Level auto-advances → Levels with marker on 2 (AC-1/2/3/9). |
-| `e2e/strikes.spec.ts` (**AC-10**) | Fail level 1 seven times via the dev-only store hook → seventh result → Post-Game `הפסדת` → "התחל מחדש" resets to level 1 → "סיים" returns to Info. |
+| `e2e/strikes.spec.ts` (**AC-10**) | Fail level 1 five times via the dev-only store hook → fifth result → Post-Game `הפסדת` → "התחל מחדש" resets to level 1 → "סיים" returns to Info. |
 | `e2e/final-level.spec.ts` (**AC-11**) | Seed `currentLevel = 12`, succeed → Victory `ניצחת!`. |
 | `e2e/rtl.spec.ts` (**AC-13**) | Assert `document.dir === 'rtl'`; check ✓ sits on the expected side of the clock; no horizontal overflow at 375 px on every screen. |
 
@@ -420,7 +420,7 @@ A dev build exposes the store for targeted setup when opened with `?test=1`. The
 4. **StrictMode double effects.** React 18 StrictMode mounts/unmounts twice in dev — `useCountdown` and the pre-game `setTimeout` must be idempotent (clear-then-create, not create-twice), or the countdown runs at 2× speed in dev and tests disagree with prod.
 5. **RTL pitfalls (NFR-2).** Ban physical `left/right/ml/mr` in this feature — use `ms/me/ps/pe/start/end`, `border-s`, `text-start`. Watch: absolute positioning of `PooPiece` (use `left`/`top` **percentages + transform**, deliberately direction-agnostic — document this exception in code comments so a reviewer doesn't "fix" it to `start-*`); icon-beside-clock uses plain flex `row` (auto-mirrors); directional art (dog, hand) may need `scale-x-[-1]` **inside the asset component only**.
 6. **Back-button / deep-link into mid-round (risk #3).** Every history navigation must pass through `syncFromRoute`. Test it explicitly — this is the classic dead-end source for AC-14.
-7. **Strike/copy divergence (risk #5).** The Hebrew info string embeds "עד 6 פעמים"; build it from `STRIKE_LIMIT` (e.g. a `buildRetryCopy(limit)` helper) so guard and copy can't drift. The Q-2/Q-3/Q-4/Q-6 decisions are **resolved** (spec §8) — encode them as constants, not provisional flags.
+7. **Strike/copy divergence (risk #5).** The Hebrew info string embeds "עד 5 ניסיונות"; build it from `MAX_ATTEMPTS_PER_LEVEL` (e.g. a `buildRetryCopy(limit)` helper) so guard and copy can't drift. The Q-2/Q-3/Q-4/Q-6 decisions are **resolved** (spec §8) — encode them as constants, not provisional flags.
 8. **Collection input (risk #7).** Use native controls, pointer capture, and the bin’s rendered bounds. Keep the shared playfield and keyboard activation.
 9. **Transition effects vs. React batching.** Apply all state patches for one `dispatch` synchronously before executing `navigate` effects; otherwise the destination screen can mount mid-patch and read stale `currentLevel` (visible as a one-frame wrong marker).
 10. **Exhaustiveness test rot.** The compile-time `Screen × Event` assertion and the runtime expected-matrix test must both exist; types alone are insufficient because optional table entries (§2.4) can silently create real dead-ends.

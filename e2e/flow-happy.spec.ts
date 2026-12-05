@@ -25,6 +25,9 @@ test.describe('flow-happy (AC-1, AC-2, AC-3, AC-9)', () => {
 
     await expect(page.locator('[data-testid="game-screen"]')).toBeVisible({ timeout: 10_000 })
 
+    await expect(page.locator('html')).toHaveCSS('overscroll-behavior-y', 'contain')
+    await expect(page.locator('body')).toHaveCSS('overscroll-behavior-y', 'contain')
+
     const pieces = page.getByRole('button', { name: 'אסוף חתיכת קקי' })
     const bin = page.getByTestId('trash-can')
     const first = pieces.first()
@@ -38,10 +41,13 @@ test.describe('flow-happy (AC-1, AC-2, AC-3, AC-9)', () => {
     await expect(pieces).toHaveCount(8)
     await expect.poll(() => centerOf(first)).toEqual(origin)
 
+    const binBounds = await bin.boundingBox()
+    if (!binBounds) throw new Error('The bin is outside the playfield')
+    const nearBin = { x: Math.round(binBounds.x + binBounds.width + 10), y: (await centerOf(bin)).y }
     if (testInfo.project.use.hasTouch) {
-      await dragPieceByTouch(page, first, bin)
+      await dragPieceByTouch(page, first, nearBin)
     } else {
-      await dragPiece(page, first, bin)
+      await dragPiece(page, first, nearBin)
     }
     await expect(pieces).toHaveCount(7)
     await expect(page.getByTestId('trash-count')).toHaveText('1')
@@ -52,6 +58,7 @@ test.describe('flow-happy (AC-1, AC-2, AC-3, AC-9)', () => {
     }
 
     await expect(page.locator('[data-testid="post-level-screen"]')).toBeVisible({ timeout: 5_000 })
+    await expect(page.locator('html')).toHaveCSS('overscroll-behavior-y', 'auto')
 
     await expect(page.locator('[data-testid="levels-screen"]')).toBeVisible({ timeout: 10_000 })
     await expect(page.locator('[data-testid="you-are-here"]')).toBeVisible()

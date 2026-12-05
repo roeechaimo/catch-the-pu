@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createGameFlowStore } from '../store/game-flow.store'
 import { GameFlowStoreProvider } from '../store/game-flow-context'
-import { STRIKE_LIMIT } from '../store/level-config'
+import { MAX_ATTEMPTS_PER_LEVEL } from '../store/level-config'
 import { buildRetryCopy } from '../copy'
 import { InfoScreen } from './InfoScreen'
 import { click, render, type Rendered } from '../../../test/render'
@@ -34,10 +34,10 @@ describe('InfoScreen (R-2.2, R-2.5, AC-2)', () => {
     )
   })
 
-  it('derives the retry limit from STRIKE_LIMIT so copy and code cannot drift', () => {
-    expect(STRIKE_LIMIT).toBe(6)
+  it('derives the attempt limit from MAX_ATTEMPTS_PER_LEVEL so copy and code cannot drift', () => {
+    expect(MAX_ATTEMPTS_PER_LEVEL).toBe(5)
     expect(buildRetryCopy()).toBe(VERBATIM)
-    expect(buildRetryCopy(9)).toContain('עד 9 פעמים')
+    expect(buildRetryCopy(9)).toContain('עד 9 ניסיונות')
   })
 
   it('exposes a primary CTA of at least 44x44 CSS pixels', () => {

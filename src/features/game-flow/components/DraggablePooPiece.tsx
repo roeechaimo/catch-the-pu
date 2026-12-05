@@ -3,6 +3,8 @@ import type { PieceCoord } from '../store/level-config'
 import { PooGlyph } from './PooGlyph'
 import { pooPieceStyle } from './PooPiece'
 
+const BIN_DROP_PADDING_PX = 16
+
 interface DragOrigin {
   pointerId: number
   x: number
@@ -46,8 +48,10 @@ export function DraggablePooPiece({ coord, binRef, onCollect }: {
     const bin = binRef.current?.getBoundingClientRect()
     if (
       bin &&
-      event.clientX >= bin.left && event.clientX <= bin.right &&
-      event.clientY >= bin.top && event.clientY <= bin.bottom
+      event.clientX >= bin.left - BIN_DROP_PADDING_PX &&
+      event.clientX <= bin.right + BIN_DROP_PADDING_PX &&
+      event.clientY >= bin.top - BIN_DROP_PADDING_PX &&
+      event.clientY <= bin.bottom + BIN_DROP_PADDING_PX
     ) {
       onCollect()
     }

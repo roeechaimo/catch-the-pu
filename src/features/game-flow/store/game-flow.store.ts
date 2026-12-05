@@ -7,7 +7,7 @@ import {
   getLevel,
   isFinalLevel,
   LEVELS,
-  STRIKE_LIMIT,
+  MAX_ATTEMPTS_PER_LEVEL,
 } from './level-config'
 
 export const PATH_BY_SCREEN: Record<Screen, string> = {
@@ -265,12 +265,10 @@ export const selectStrikeCount = (state: GameFlowStore): number =>
   state.strikesByLevel[state.currentLevel] ?? 0
 
 export const selectAttemptsRemaining = (state: GameFlowStore): number =>
-  Math.max(0, 1 + STRIKE_LIMIT - selectStrikeCount(state))
+  Math.max(0, MAX_ATTEMPTS_PER_LEVEL - selectStrikeCount(state))
 
 export const selectIsFinalLevel = (state: GameFlowStore): boolean =>
   isFinalLevel(state.currentLevel)
 
 export const selectSecondsRemaining = (state: GameFlowStore): number =>
   Math.ceil((state.round?.remainingMs ?? 0) / 1000)
-
-export const selectRetryLimit = STRIKE_LIMIT

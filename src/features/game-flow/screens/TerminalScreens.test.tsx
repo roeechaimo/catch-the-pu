@@ -15,7 +15,7 @@ function goToPostGame(): StoreApi<GameFlowStore> {
   store.getState().dispatch({ type: 'ASSETS_READY' })
   store.getState().dispatch({ type: 'TAP_START' })
 
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 5; i++) {
     store.getState().dispatch({ type: 'SELECT_LEVEL', levelId: 1 })
     store.getState().dispatch({ type: 'INTRO_COMPLETE' })
     store.getState().settleRound('failure')
@@ -75,7 +75,7 @@ afterEach(() => {
 })
 
 describe('PostGameScreen (loss, R-8.1a–R-8.4, AC-11, AC-12)', () => {
-  it('reaches postGame after 7 failures (STRIKE_LIMIT=6)', () => {
+  it('reaches postGame after five failures', () => {
     const store = goToPostGame()
     expect(store.getState().screen).toBe('postGame')
   })

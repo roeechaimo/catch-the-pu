@@ -11,6 +11,12 @@
   background: #1c211a;
 }
 
+/* Prevent Chrome's pull-to-refresh gesture while a round is active. */
+html:has([data-testid="game-screen"]),
+html:has([data-testid="game-screen"]) body {
+  overscroll-behavior-y: contain;
+}
+
 body {
   display: grid;
   place-items: center;

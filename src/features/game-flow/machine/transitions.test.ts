@@ -239,11 +239,11 @@ describe('transition table — ROUND_ENDED guard branches', () => {
   })
 
   it('records one strike on each failure and decides the destination after the result', () => {
-    for (let strikes = 1; strikes <= 7; strikes += 1) {
+    for (let strikes = 1; strikes <= 5; strikes += 1) {
       const result = roundEnded('failure', 1, strikes - 1)
       expect(result.next).toBe('postLevel')
       expect(result.effects).toEqual([{ type: 'INCREMENT_STRIKES', levelId: 1 }])
-      expect(acknowledge('failure', 1, strikes).next).toBe(strikes === 7 ? 'postGame' : 'levels')
+      expect(acknowledge('failure', 1, strikes).next).toBe(strikes === 5 ? 'postGame' : 'levels')
     }
   })
 })

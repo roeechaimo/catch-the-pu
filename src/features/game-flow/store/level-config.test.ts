@@ -4,7 +4,7 @@ import {
   getLevel,
   isFinalLevel,
   LEVELS,
-  STRIKE_LIMIT,
+  MAX_ATTEMPTS_PER_LEVEL,
 } from './level-config'
 
 const SPEC_TABLE = [
@@ -50,7 +50,7 @@ describe('level-config', () => {
   })
 
   it('exposes the strike limit shared with the Hebrew copy', () => {
-    expect(STRIKE_LIMIT).toBe(6)
+    expect(MAX_ATTEMPTS_PER_LEVEL).toBe(5)
   })
 
   it.each(SPEC_TABLE)('generates exactly $target normalized coords for level $id', ({

@@ -32,13 +32,13 @@ async function failRound(page: Page, attempts: number): Promise<void> {
 }
 
 test.describe('strikes path (AC-10)', () => {
-  test('7th failure routes to post-game; restart resets, exit returns to info', async ({
+  test('fifth failure routes to post-game; restart resets, exit returns to info', async ({
     page,
   }) => {
     await gotoLevels(page)
 
-    for (let i = 0; i < 6; i += 1) {
-      await failRound(page, 7 - i)
+    for (let i = 0; i < 4; i += 1) {
+      await failRound(page, 5 - i)
       await expect(page.locator('[data-testid="post-level-screen"]')).toBeVisible()
       await page.evaluate(() => {
         const store = (window as unknown as Record<string, unknown>).__gameFlowStore as {
@@ -58,7 +58,7 @@ test.describe('strikes path (AC-10)', () => {
     await expect(page.locator('[data-testid="levels-screen"]')).toBeVisible()
     await expect(page.locator('[data-testid="level-1"]')).toHaveAttribute('data-state', 'current')
 
-    await failRound(page, 7)
+    await failRound(page, 5)
     await page.evaluate(() => {
       const store = (window as unknown as Record<string, unknown>).__gameFlowStore as {
         getState: () => { dispatch: (e: { type: string }) => void }
@@ -71,7 +71,7 @@ test.describe('strikes path (AC-10)', () => {
       const store = (window as unknown as Record<string, unknown>).__gameFlowStore as {
         setState: (p: Record<string, unknown>) => void
       }
-      store.setState({ strikesByLevel: { 1: 6 } })
+      store.setState({ strikesByLevel: { 1: 4 } })
     })
 
     await failRound(page, 1)

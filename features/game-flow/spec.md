@@ -28,7 +28,7 @@ This feature is the **skeleton of the entire product** — every other feature (
 
 1. **Seamless first-time experience**: A new user must be able to go from page load to first playable level in ≤ 3 taps/clicks after loading completes (Info → Levels → Pre-game).
 2. **Unambiguous round lifecycle**: Every game round must resolve to exactly one of *success* or *failure*, and must always route the user onward — never to a dead end.
-3. **Clear strike (lives) communication**: The user must always understand how many attempts remain, per the "up to 6 retries" rule stated verbatim on the info screen.
+3. **Clear strike (lives) communication**: The user must always understand how many attempts remain, per the "up to five total attempts per level" rule stated verbatim on the info screen.
 4. **Performance & responsiveness**: Flow transitions must feel instant; no screen may block on network or heavy computation (aligns with project objectives: *Speed* and *Performance*).
 5. **Full RTL correctness**: All screens, text, and directional transitions must render correctly in Hebrew right-to-left layout.
 
@@ -52,13 +52,13 @@ This feature is the **skeleton of the entire product** — every other feature (
 | ID | As a… | I want to… | So that… |
 | :-: | :---- | :---- | :---- |
 | US-1 | New player | See a loading screen with a progress indicator and thematic imagery | I know the game is preparing and am primed for the theme before play begins. |
-| US-2 | New player | Read a short description of the game and tap **"התחל"** | I understand the goal and rules (including the 6-retry rule) before playing. |
+| US-2 | New player | Read a short description of the game and tap **"התחל"** | I understand the goal and rules (including the five-attempt limit) before playing. |
 | US-3 | Player | View a levels road map with an **"אתה כאן"** marker on my current level | I can see my progression and know which level I'm about to play. |
 | US-4 | Player | Watch a short pre-game intro where the dog poops at specific locations | I know exactly where the poo pieces will be when the round starts. |
 | US-5 | Player | See the trash can with a live count of collected poo, a timer with a clock, and a hand to grab pieces | I can play the round with clear, real-time feedback. |
 | US-6 | Player | See a Post-Level (result) screen showing my remaining time and pieces collected, with a checkmark (pass) or X (fail), then auto-advance to the Levels screen | I understand how I performed on the level. |
 | US-7 | Player | Be returned to the levels screen after every result — to the *next* level on success, the *same* level on failure | I can continue progressing or retry without confusion. |
-| US-8 | Player who failed a level | Retry the same level up to 6 times before being sent to the post-game screen | I have a fair number of chances, as promised on the info screen. |
+| US-8 | Player who failed a level | Retry the same level up to four times after the initial attempt before being sent to the post-game screen | I have a fair number of chances, as promised on the info screen. |
 | US-9 | Player | See a post-game screen with **"הפסדת"**, a sad poo face, and buttons to restart (**"התחל מחדש"**) or exit (**"סיים"**) | I always have a clear choice of what to do next after losing. |
 | US-10 | Player who finished the game | See the Victory screen with **"ניצחת!"**, a happy poo face, and the same two buttons | I get satisfying closure after completing the game. |
 
@@ -66,7 +66,7 @@ This feature is the **skeleton of the entire product** — every other feature (
 
 ### 5.0 Flow Overview
 
-The game has **seven stages and eight screen states**. The terminal stage has two screens. The sequence follows the supplied reference, with the clarified seventh-failure boundary.
+The game has **seven stages and eight screen states**. The terminal stage has two screens. The sequence follows the supplied reference, with the clarified fifth-failure boundary.
 
 ```
 Loading → Info → Levels → Pre-Game → Game → Post-Level (success or failure)
@@ -74,8 +74,8 @@ Loading → Info → Levels → Pre-Game → Game → Post-Level (success or fai
                                                   └─ auto after 3 s
                                                       ├─ success, levels 1–11 → Levels (next level)
                                                       ├─ success, level 12 → Victory
-                                                      ├─ failure 1–6 → Levels (same level)
-                                                      └─ failure 7 → Post-Game (loss)
+                                                      ├─ failure 1–4 → Levels (same level)
+                                                      └─ failure 5 → Post-Game (loss)
 
 Victory or Post-Game: "התחל מחדש" → Levels (level 1)
                       "סיים" → Info
@@ -83,7 +83,7 @@ Victory or Post-Game: "התחל מחדש" → Levels (level 1)
 
 - **R-0.1** — The result auto-advances to Levels for intermediate success or retryable failure. The current level is highlighted and the player taps it to start a round (R-3.5, Q-5).
 - **R-0.2** — The two terminal screens:
-  - a. **Post-Game Screen** — when a failed user has **exceeded the 6-failure limit** on a level (more than 6 strikes) → *"הפסדת"* with a **sad poo face**.
+  - a. **Post-Game Screen** — when a failed user has **failed five attempts** on a level → *"הפסדת"* with a **sad poo face**.
   - b. **Victory Screen** — when a success user has **completed all levels** (success on the final level, 12) → *"ניצחת!"* with a **happy poo face**.
   - Both terminal screens share the same two buttons and layout (only title + face differ).
 - **R-0.3** — All screens are rendered in **Hebrew with RTL layout**.
@@ -112,7 +112,7 @@ Victory or Post-Game: "התחל מחדש" → Levels (level 1)
 | ID | Requirement |
 | :-- | :---------- |
 | R-2.1 | The Info screen displays a **short description of what the game is about**. |
-| R-2.2 | The description **must contain the following instruction text verbatim**: > "אסוף כמה שיותר חתיכות קקי במסגרת הזמן שניתנה לך על מנת לסיים כמה שיותר שלבים. אם לא הצלחת לסיים שלב, תוכל להמשיך לנסות עד 6 פעמים" |
+| R-2.2 | The description **must contain the following instruction text verbatim**: > "אסוף כמה שיותר חתיכות קקי במסגרת הזמן שניתנה לך על מנת לסיים כמה שיותר שלבים. לכל שלב יש עד 5 ניסיונות בסך הכול." |
 | R-2.3 | Below the description, a button with the text **"התחל"** is displayed. |
 | R-2.4 | Tapping/clicking **"התחל"** navigates the user to the **Levels screen** (§5.3). |
 | R-2.5 | The button must be a primary, clearly tappable call-to-action (minimum touch target 44×44 px; see NFR-5). |
@@ -153,7 +153,7 @@ Victory or Post-Game: "התחל מחדש" → Levels (level 1)
 | R-5.2 | The trash can displays the **number of poo pieces collected so far**, starting at **"0"** at round start. The count updates in real time as pieces are collected. |
 | R-5.3 | A **clock/timer image** is displayed at the **top** of the screen, next to a **countdown timer** showing the time remaining for the level. |
 | R-5.4 | The **poo pieces appear at the same screen locations** established during the pre-game animation (continuity from R-4.6). |
-| R-5.5 | The illustrated glove remains the mouse cursor throughout play. On touch screens, an illustrated hint points to the first piece. Players drag pieces with a mouse or finger and release over the bin. A valid drop removes the piece and increases the count once. A click or a drop outside the bin leaves it in its original spot. Enter or Space on a focused piece provides keyboard collection. |
+| R-5.5 | The illustrated glove remains the mouse cursor throughout play. On touch screens, an illustrated hint points to the first piece. Players drag pieces with a mouse or finger and release over the bin or within 16 CSS pixels of its bounds. A valid drop removes the piece and increases the count once. A click or a drop outside that area leaves it in its original spot. Enter or Space on a focused piece provides keyboard collection. |
 | R-5.6 | The round ends when **either**: (a) the **timer reaches 0** → **failure**; or (b) the level's **completion condition** is met — all `target` poo pieces collected per §5.10 → **success**. Exactly one terminal condition must fire — never both simultaneously (Q-6). |
 | R-5.7 | On every round end, the flow navigates to the **Result screen** (§5.6). |
 | R-5.8 | If completion and zero time are observed in the same update, completion wins for pieces already accepted. Input received after expiry is rejected. |
@@ -196,7 +196,7 @@ The Post-Level (result) screen has **two variants** sharing the same layout. In 
 
 | ID | Requirement |
 | :-- | :---------- |
-| R-7.1 | Post-Level returns to **Levels** after intermediate success or a retryable failure. A final-level success routes to **Victory** and the seventh failure on a level routes to **Post-Game**. |
+| R-7.1 | Post-Level returns to **Levels** after intermediate success or a retryable failure. A final-level success routes to **Victory** and the fifth failure on a level routes to **Post-Game**. |
 | R-7.2 | On **success**, the Levels screen's "אתה כאן" marker points to the **next level**. |
 | R-7.3 | On **failure**, the Levels screen's "אתה כאן" marker still points to the **same level**. |
 | R-7.4 | If success occurred on the **final level (12)**, the user is routed to the **Victory screen** (§5.8b) per R-0.2b instead of returning to Levels. |
@@ -211,12 +211,12 @@ Per the approved flow chart these are **two separate screens** with identical la
 
 | ID | Requirement |
 | :-- | :---------- |
-| R-8.1 | **Trigger:** a failed user has reached **more than 6 strikes** on a level. The seventh failure shows its Post-Level result before Post-Game. |
+| R-8.1 | **Trigger:** a failed user has reached **five failed attempts** on a level. The fifth failure shows its Post-Level result before Post-Game. |
 | R-8.2 | Title text at the top: **"הפסדת"**. |
 | R-8.3 | Below the face illustration, show the restart and exit buttons. |
 | R-8.3a | Button **"התחל מחדש"** (restart) → redirects to the **Levels screen, level 1 as current** (progress reset, incl. strike counts (R-8.9)). |
 | R-8.3b | Button **"סיים"** (exit) → redirects to the **Info screen** (§5.2). Choosing Start there begins a fresh run at level 1. |
-| R-8.4 | Below the title, an image of a **sad poo face**. |
+| R-8.4 | Below the title, show the **sad poo character** with a head bandage and a broken heart behind it. |
 
 #### 5.8b Victory Screen (win)
 
@@ -237,7 +237,7 @@ Per the approved flow chart these are **two separate screens** with identical la
 | ID | Requirement |
 | :-- | :---------- |
 | R-9.1 | The flow must maintain, in client state (Zustand, per TECH_STACK): current screen, current level, current-level strike count, collected-piece count for the active round, and round result. |
-| R-9.2 | Strike counting: each failed attempt on a level increments that level's strike count by 1. The Post-Game (sad) trigger fires once strike count **> 6** on a level (the **6-failure limit**). This matches the info-screen promise "תוכל להמשיך לנסות עד 6 פעמים" — 6 retries, 7th failure ends the level's attempts (Q-2). |
+| R-9.2 | Each failed round adds one strike for its level. The fifth failure uses the last attempt and routes through Post-Level to Post-Game (Q-2). |
 | R-9.3 | All navigation must be **cycle-free of dead-ends**: every screen has at least one defined outgoing transition. |
 
 ### 5.10 Level Configuration (Q-6 — resolved)
@@ -286,8 +286,8 @@ The game has **12 levels**. Each level defines the **number of poo pieces that m
 6. **AC-6 (Game HUD):** The Game screen shows the trash can at bottom with a live count starting at "0", and a clock + countdown timer at top.
 7. **AC-7 (Success result):** Completing a level shows the `"הצלחת"` title, clock with remaining time, ✓ icon, collected count, and trash can containing that same number — in the specified vertical order.
 8. **AC-8 (Failure result):** Running out of time shows `"נפסלת"` with an "x" icon in place of the ✓, with otherwise identical layout.
-9. **AC-9 (Routing):** After success the Levels screen marker points to the next level; after failure it points to the same level; the seventh failure and final-level success go to their respective end screens after the result.
-10. **AC-10 (Strikes):** A user who fails a level repeatedly is routed to the Post-Game screen with "הפסדת" and a sad poo face after **exceeding 6 failures** on that level; "התחל מחדש" returns to Levels at level 1, "סיים" returns to the Info screen.
+9. **AC-9 (Routing):** After success the Levels screen marker points to the next level; after failure it points to the same level; the fifth failure and final-level success go to their respective end screens after the result.
+10. **AC-10 (Strikes):** A user who fails a level repeatedly is routed to the Post-Game screen with "הפסדת" and a sad poo face after **five failures** on that level; "התחל מחדש" returns to Levels at level 1, "סיים" returns to the Info screen.
 11. **AC-11 (Finished):** A user who succeeds on level 12 sees the result for three seconds, then the **Victory screen** with "ניצחת!", a happy poo face, and the same two buttons.
 12. **AC-12 (Layout of terminal screens):** Post-Game/Victory vertical order is title → poo face illustration → restart button → exit button.
 13. **AC-13 (RTL):** All screens render RTL-correct Hebrew with no clipped or mirrored elements on mobile and desktop.
@@ -300,7 +300,7 @@ All product-owner questions are resolved. Encoded in this spec and must be refle
 | # | Question | Resolution |
 | :-- | :------- | :---------- |
 | Q-1 | When does the Victory screen (happy face) appear? | **Final level only** — success on level 12 → Post-Level → Victory (`ניצחת!`); intermediate successes return to Levels (R-7.2/7.4). |
-| Q-2 | Strike boundary | A user has **6 strikes**; **more than 6 fails a level's attempts** → Post-Game Screen (`הפסדת`). `STRIKE_LIMIT = 6`, trigger at `strikes > 6` (7th failure). Matches the info copy "עד 6 פעמים". |
+| Q-2 | Attempt limit | Each level allows five attempts total. The fifth failure routes through Post-Level to Post-Game. The info screen, counter and guard share `MAX_ATTEMPTS_PER_LEVEL = 5`. |
 | Q-3 | Victory title copy | **"ניצחת!"** (as shown on the flow chart's Victory screen). |
 | Q-4 | Advance mechanisms — **no user clicks** | Pre-Game advances to Game three seconds after the dog finishes. Post-Level advances after three seconds to Levels, Victory, or Post-Game. Loading advances when assets are ready. |
 | Q-5 | Levels navigation | The current level is **auto-selected** by player progress (marker "אתה כאן"), but there is **no auto-redirect** — the player **taps the selected level** to start it. |

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { StoreApi } from 'zustand/vanilla'
-import { STRIKE_LIMIT } from './level-config'
+import { MAX_ATTEMPTS_PER_LEVEL } from './level-config'
 import {
   createGameFlowStore,
   initialState,
@@ -262,7 +262,7 @@ describe('strike accounting (R-9.2)', () => {
   it('increments exactly once per failed round', () => {
     const store = makeStore()
 
-    for (let attempt = 1; attempt <= STRIKE_LIMIT; attempt += 1) {
+    for (let attempt = 1; attempt < MAX_ATTEMPTS_PER_LEVEL; attempt += 1) {
       enterActiveRound(store, 1)
       store.getState().settleRound('failure')
 
@@ -274,13 +274,13 @@ describe('strike accounting (R-9.2)', () => {
       expect(store.getState().currentLevel).toBe(1)
     }
 
-    expect(store.getState().strikesByLevel[1]).toBe(STRIKE_LIMIT)
+    expect(store.getState().strikesByLevel[1]).toBe(MAX_ATTEMPTS_PER_LEVEL - 1)
   })
 
-  it('routes the 7th failure to postGame', () => {
+  it('routes the fifth failure to postGame', () => {
     const store = makeStore()
 
-    for (let attempt = 1; attempt <= STRIKE_LIMIT; attempt += 1) {
+    for (let attempt = 1; attempt < MAX_ATTEMPTS_PER_LEVEL; attempt += 1) {
       enterActiveRound(store, 1)
       store.getState().settleRound('failure')
       store.getState().dispatch({ type: 'RESULT_ACK' })
@@ -292,7 +292,7 @@ describe('strike accounting (R-9.2)', () => {
     expect(store.getState().screen).toBe('postLevel')
     store.getState().dispatch({ type: 'RESULT_ACK' })
     expect(store.getState().screen).toBe('postGame')
-    expect(store.getState().strikesByLevel[1]).toBe(STRIKE_LIMIT + 1)
+    expect(store.getState().strikesByLevel[1]).toBe(MAX_ATTEMPTS_PER_LEVEL)
   })
 
   it('does not increment strikes on success', () => {
@@ -321,7 +321,7 @@ describe('strike accounting (R-9.2)', () => {
 describe('terminal screens (R-8)', () => {
   function reachPostGame(): StoreApi<GameFlowStore> {
     const store = makeStore()
-    for (let attempt = 0; attempt <= STRIKE_LIMIT; attempt += 1) {
+    for (let attempt = 0; attempt < MAX_ATTEMPTS_PER_LEVEL; attempt += 1) {
       enterActiveRound(store, 1)
       store.getState().settleRound('failure')
       if (store.getState().screen === 'postLevel') {
@@ -352,7 +352,7 @@ describe('terminal screens (R-8)', () => {
 
     const state = store.getState()
     expect(state.screen).toBe('info')
-    expect(state.strikesByLevel[1]).toBe(STRIKE_LIMIT + 1)
+    expect(state.strikesByLevel[1]).toBe(MAX_ATTEMPTS_PER_LEVEL)
     state.dispatch({ type: 'TAP_START' })
     expect(store.getState().screen).toBe('levels')
     expect(store.getState().strikesByLevel).toEqual({})

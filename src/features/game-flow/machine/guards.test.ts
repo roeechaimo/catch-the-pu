@@ -1,27 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import { LEVELS, STRIKE_LIMIT } from '../store/level-config'
+import { LEVELS, MAX_ATTEMPTS_PER_LEVEL } from '../store/level-config'
 import {
   isFinalLevel,
   isPlayableLevel,
   outcomeIs,
-  strikeLimitExceeded,
+  attemptLimitReached,
   successWinsTie,
 } from './guards'
 
-describe('strikeLimitExceeded', () => {
-  it('does not fire at exactly the limit (resolved Q-2)', () => {
-    expect(strikeLimitExceeded(6)).toBe(false)
-    expect(strikeLimitExceeded(STRIKE_LIMIT)).toBe(false)
-  })
-
-  it('fires on the 7th failure', () => {
-    expect(strikeLimitExceeded(7)).toBe(true)
-    expect(strikeLimitExceeded(STRIKE_LIMIT + 1)).toBe(true)
+describe('attemptLimitReached', () => {
+  it('fires on the fifth failure and remains true above the limit', () => {
+    expect(attemptLimitReached(5)).toBe(true)
+    expect(attemptLimitReached(MAX_ATTEMPTS_PER_LEVEL + 1)).toBe(true)
   })
 
   it('is false below the limit', () => {
-    expect(strikeLimitExceeded(0)).toBe(false)
-    expect(strikeLimitExceeded(5)).toBe(false)
+    expect(attemptLimitReached(0)).toBe(false)
+    expect(attemptLimitReached(4)).toBe(false)
   })
 })
 

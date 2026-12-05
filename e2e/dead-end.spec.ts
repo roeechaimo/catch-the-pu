@@ -61,7 +61,7 @@ async function gotoPostGame(page: Page): Promise<void> {
     const store = (window as unknown as Record<string, unknown>).__gameFlowStore as {
       setState: (p: Record<string, unknown>) => void
     }
-    store.setState({ strikesByLevel: { 1: 7 } })
+    store.setState({ strikesByLevel: { 1: 4 } })
     store.setState({ currentLevel: 1 })
   })
   await page.locator('[data-testid="level-1"]').click()

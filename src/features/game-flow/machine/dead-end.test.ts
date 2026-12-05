@@ -6,9 +6,9 @@ import { transition, type TransitionInput } from './transitions'
 const CONTEXTS: readonly Omit<TransitionInput, 'screen'>[] = [
   { phase: 'idle', currentLevel: 1, strikesByLevel: {}, lastOutcome: null },
   { phase: 'idle', currentLevel: 12, strikesByLevel: {}, lastOutcome: 'success' },
-  { phase: 'idle', currentLevel: 1, strikesByLevel: { 1: 5 }, lastOutcome: null },
-  { phase: 'idle', currentLevel: 1, strikesByLevel: { 1: 6 }, lastOutcome: null },
-  { phase: 'idle', currentLevel: 1, strikesByLevel: { 1: 7 }, lastOutcome: 'failure' },
+  { phase: 'idle', currentLevel: 1, strikesByLevel: { 1: 3 }, lastOutcome: null },
+  { phase: 'idle', currentLevel: 1, strikesByLevel: { 1: 4 }, lastOutcome: null },
+  { phase: 'idle', currentLevel: 1, strikesByLevel: { 1: 5 }, lastOutcome: 'failure' },
 ]
 
 function eventsForScreen(): readonly GameFlowEvent[] {

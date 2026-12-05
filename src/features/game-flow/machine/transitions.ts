@@ -2,7 +2,7 @@ import type { LevelId } from '../store/level-config'
 import {
   isFinalLevel,
   isPlayableLevel,
-  strikeLimitExceeded,
+  attemptLimitReached,
 } from './guards'
 import type {
   ExtractEvent,
@@ -199,7 +199,7 @@ export const transitionTable = {
           : { next: 'levels', effects: [{ type: 'ADVANCE_LEVEL' }] }
       }
       return {
-        next: ctx.lastOutcome === 'failure' && strikeLimitExceeded(ctx.strikesForCurrent)
+        next: ctx.lastOutcome === 'failure' && attemptLimitReached(ctx.strikesForCurrent)
           ? 'postGame'
           : 'levels',
         effects: [],

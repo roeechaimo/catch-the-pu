@@ -28,7 +28,7 @@ Game flow includes native piece controls, round timing, result scoring, and the 
 
 The product requires an 8-screen Hebrew (RTL) casual game lifecycle with non-trivial cross-cutting constraints that naive route-based navigation handles poorly:
 
-1. **Coupled transitions.** Navigation is not a simple sitemap — it is driven by *game outcomes*: round success advances the level, round failure re-attempts, exceeding 6 strikes on a level diverts to a terminal screen, and completing the final level diverts to a different terminal screen. Routing decisions must be made by game logic, not by user URL intent.
+1. **Coupled transitions.** Navigation is not a simple sitemap — it is driven by *game outcomes*: round success advances the level, round failure re-attempts, reaching five strikes on a level diverts to a terminal screen, and completing the final level diverts to a different terminal screen. Routing decisions must be made by game logic, not by user URL intent.
 2. **Cross-screen continuity invariant (R-4.6 / R-5.4).** Poo piece coordinates established during the Pre-game animation must appear **identically** on the Game screen. This is a data-ownership problem, not a rendering problem.
 3. **Deterministic round lifecycle (R-5.6, NFR-4).** Every round must resolve to **exactly one** of success/failure — never both, never neither — even under timer/animation race conditions.
 4. **Performance (project objective #1, #2).** All transitions must be client-side and perceived-instant (≤ 100 ms, NFR-1) on mobile, with no full-page reloads and no heavy JS-driven animation loops.
@@ -86,7 +86,7 @@ src/
 ├── features/game-flow/
 │   ├── machine/
 │   │   ├── transitions.ts           # Pure transition table (type-safe)
-│   │   └── guards.ts                # Round-end, strike>6, isFinalLevel guards
+│   │   └── guards.ts                # Round-end, attempt limit, isFinalLevel guards
 │   ├── store/
 │   │   ├── game-flow.store.ts       # Zustand root store (single source of truth)
 │   │   └── level-config.ts          # Per-level config: time limit, piece coords, completion condition
@@ -209,8 +209,8 @@ Routes ↔ FSM states mapping:
 | game | `ROUND_ENDED` | failure | postLevel | freeze result snapshot; increment this level’s strikes |
 | postLevel | `RESULT_ACK` (3 s) | success on level 12 | victory | — |
 | postLevel | `RESULT_ACK` (3 s) | success on levels 1–11 | levels | advance `currentLevel` |
-| postLevel | `RESULT_ACK` (3 s) | failure with `strikes > 6` | postGame | — |
-| postLevel | `RESULT_ACK` (3 s) | failure with `strikes ≤ 6` | levels | retain `currentLevel` |
+| postLevel | `RESULT_ACK` (3 s) | failure with `strikes >= 5` | postGame | — |
+| postLevel | `RESULT_ACK` (3 s) | failure with `strikes < 5` | levels | retain `currentLevel` |
 | postGame | `TAP_RESTART` | — | levels | `resetProgress()` (R-8.9) |
 | postGame | `TAP_EXIT` | — | info | — |
 | victory | `TAP_RESTART` | — | levels | `resetProgress()` (R-8.9) |
@@ -280,7 +280,7 @@ The countdown **must not start** before `INTRO_COMPLETE` — otherwise the playe
 ### 4.9 Strike & Terminal-Screen Trigger Mechanics
 
 - **Strike increment (R-9.2):** exactly one place — the `game → postLevel (failure)` transition in the FSM performs `strikesByLevel[levelId] += 1`. The Post-Level screen *displays* outcome but never mutates strikes.
-- **Post-Game (loss) trigger (R-8.1/8.2):** guard `strikesByLevel[levelId] > 6` evaluated on **RESULT_ACK**, after settlement has counted the strike. Interpretation: a user has **6 strikes**; a 7th failure exceeds the limit ⇒ `> 6` fires → `/postgame` (`הפסדת`). The verbatim info copy ("עד 6 פעמים") and this constant live in one shared `STRIKE_LIMIT` constant (`= 6`) to keep code and copy provably aligned.
+- **Post-Game (loss) trigger (R-8.1/8.2):** The `RESULT_ACK` event opens `/postgame` when the level's failure count reaches `MAX_ATTEMPTS_PER_LEVEL` (5). The info copy and remaining-attempts counter use the same constant.
 - **Victory trigger (R-8.5, Q-1):** guard `isFinalLevel(levelId) && outcome === 'success'` on the success path of **RESULT_ACK** → `/victory` (`ניצחת!`). "Final level" is derived from `LEVELS.length === 12` (single source for level count, spec §5.10).
 - **Restart (R-8.3a/8.7/8.9):** `resetProgress()` zeroes `strikesByLevel`, sets `currentLevel = 1`, then navigates to `/levels` — identical on both terminal screens.
 - **Exit (R-8.3b):** navigate to `/info`. Start on Info resets the completed run before opening Levels. Both terminal screens use the same controls.
@@ -326,7 +326,7 @@ The flow feature owns the *contract shape*; level *content* is fixed by the spec
 | 2 | **Poo-position drift** between Pre-game and Game | Low (by design) | High — breaks AC-5, core UX | Single `pieceLocations` source, normalized coords, shared `PooPiece` component (§4.3); AC-5 as regression test |
 | 3 | **Back-button / deep-link abuse** (user "backs" into mid-round Game) | Medium | Medium — dead-end or duplicated round | FSM validation on history events; `replace` semantics on transient routes (§4.4) |
 | 4 | **Timer drift / background-tab throttling** (interval pauses when tab hidden; round could stall) | Medium | Medium — stuck round = dead-end | Use full elapsed time on each interval, visibility change, and pickup; settle expiry through the same round-end path |
-| 5 | **Strike-limit constant diverges from verbatim Hebrew copy** (Q-2) | Medium | Low–Medium — fairness/legal-copy mismatch | Single `STRIKE_LIMIT` constant referenced by both guard and copy string builder |
+| 5 | **Strike-limit constant diverges from verbatim Hebrew copy** (Q-2) | Medium | Low–Medium — fairness/legal-copy mismatch | Single `MAX_ATTEMPTS_PER_LEVEL` constant referenced by both guard and copy string builder |
 | 6 | **Animation jank on low-end mobile** (target audience is casual B2C — broad device range) | Medium | High — project priority #2 violated | Compositor-only animation rules (§4.7); no animation libraries; QA on a low-end device matrix |
 | 7 | **Collection input** | Medium | High — pieces may become unreachable | Native buttons with 44 px targets, bounded spacing, and browser coverage for touch, mouse, keyboard and rejected drops |
 | 8 | **SSR/client hydration mismatch** on animated screens | Low | Medium — console errors, flicker | Game screens render deterministic initial state post-hydration; animations start only after mount (no SSR-only animation state) |
@@ -369,9 +369,9 @@ The flow feature owns the *contract shape*; level *content* is fixed by the spec
 Review the implemented screens and transitions against these points:
 
 1. Hybrid FSM-over-routes decision (§3.1) and single-route Pre-game+Game choice (§4.4).
-2. The resolved product decisions are reflected as documented in spec §8: strike boundary `> 6` (Q-2), `ניצחת!` victory copy (Q-3), 3 s auto-advance with no clicks (Q-4), 12-level table (Q-6).
+2. The resolved product decisions are reflected as documented in spec §8: five attempts per level (Q-2), `ניצחת!` victory copy (Q-3), 3 s auto-advance with no clicks (Q-4), 12-level table (Q-6).
 3. Zero-new-dependencies stance (§6.2).
-4. Flow-chart reconciliation — this design and spec §5.0 follow the supplied reference flow with the clarified seventh-failure boundary.
+4. Flow-chart reconciliation — this design and spec §5.0 follow the supplied reference flow with the clarified fifth-failure boundary.
 
 ---
 

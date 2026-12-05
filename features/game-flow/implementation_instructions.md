@@ -25,7 +25,7 @@ This file is the **single entry point** that tells an implementing agent *everyt
 
 - **Name:** `game-flow` — the complete 8-screen lifecycle of *catch-the-pu*:
   Loading → Info → Levels → Pre-game → Game → Post-Level → (Levels ∥ Post-Game on loss · Victory on win).
-- **Game:** Hebrew (RTL). Collect poo pieces into a trash can within a time limit, level by level, max 6 retries per level. 12 levels.
+- **Game:** Hebrew (RTL). Collect poo pieces into a trash can within a time limit, level by level, up to five total attempts per level. 12 levels.
 - **Status:** The spec, design, plan, and tasks describe the implemented game flow and the verification targets.
 
 ---
@@ -34,7 +34,7 @@ This file is the **single entry point** that tells an implementing agent *everyt
 
 These come straight from the product owner and are legally/UX-critical. Test for exact match (spec AC-2).
 
-- Info screen instructions: `אסוף כמה שיותר חתיכות קקי במסגרת הזמן שניתנה לך על מנת לסיים כמה שיותר שלבים. אם לא הצלחת לסיים שלב, תוכל להמשיך לנסות עד 6 פעמים`
+- Info screen instructions: `אסוף כמה שיותר חתיכות קקי במסגרת הזמן שניתנה לך על מנת לסיים כמה שיותר שלבים. לכל שלב יש עד 5 ניסיונות בסך הכול.`
 - Loading title: `תפוס את הקקי`
 - Info CTA: `התחל`
 - Levels marker: `אתה כאן`
@@ -44,7 +44,7 @@ These come straight from the product owner and are legally/UX-critical. Test for
 - Victory (win) title: `ניצחת!`
 - Terminal buttons: `התחל מחדש` (restart → Levels level 1) · `סיים` (exit → Info)
 
-**Related constant:** the `6` in "עד 6 פעמים" must be derived from a single `STRIKE_LIMIT` constant shared with the strike guard (`strikes > STRIKE_LIMIT`), so code and copy can never drift (plan §6.7 / risk #5).
+**Related constant:** the `5` in "עד 5 ניסיונות" must be derived from a single `MAX_ATTEMPTS_PER_LEVEL` constant shared with the strike guard (`strikes >= MAX_ATTEMPTS_PER_LEVEL`), so code and copy can never drift (plan §6.7 / risk #5).
 
 ---
 
@@ -54,7 +54,7 @@ These come straight from the product owner and are legally/UX-critical. Test for
 2. **Single `/play` route** hosts both Pre-game and Game (`phase` distinguishes them). URL doesn't change on the "יאלה מתחילים" handoff.
 3. **Continuity invariant (AC-5)** — `round.pieceLocations` is resolved **once** at `startRound(levelId)` from `level-config` and rendered in both phases using the same artwork and positioning helper. Normalized 0–1 coordinates; `left/top` percentages + `translate(-50%,-50%)` (compositor-safe and RTL-agnostic).
 4. **Exactly-one outcome (NFR-4)** — all round-end triggers funnel into write-once `settleRound(outcome)`. First writer wins; second is a dev-logged no-op. `phase='roundEnd'` stops the timer, making further triggers structurally impossible.
-5. **Strike accounting** — increments happen in exactly one place (the `game → postLevel(failure)` transition). The Post-Level result auto-advances to Post-Game at `strikes > 6`. Restart resets immediately. Exit returns to Info, where Start begins a fresh run.
+5. **Strike accounting** — increments happen in exactly one place (the `game → postLevel(failure)` transition). The Post-Level result auto-advances to Post-Game at `strikes >= 5`. Restart resets immediately. Exit returns to Info, where Start begins a fresh run.
 6. **Victory (AC-11)** — every success shows Post-Level for 3 s. Its auto-advance routes a level 12 win to Victory and advances intermediate wins to the next level.
 7. **Compositor-only animation** — animate only `transform`/`opacity` via CSS/Tailwind keyframes. **No animation library, no JS animation loop in the flow layer.** Zero new runtime dependencies (design §6.2).
 8. **RTL** — `dir="rtl"` `lang="he"` set once in `__root.tsx`. Ban physical `left/right/ml/mr` for layout (use Tailwind logical utilities `ms/me/ps/pe/start/end`). Exception: `PooPiece` absolute positioning per rule 3 (comment the exception).
@@ -98,7 +98,7 @@ All open questions have been resolved by the product owner and are encoded as co
 | # | Question | Resolution |
 | :-- | :-------- | :--------- |
 | Q-1 | When does the win (victory) screen appear? | Only after the **final level** (level 12) — success shows Post-Level, then Victory (R-7.4). |
-| Q-2 | Strike boundary vs. copy "עד 6 פעמים" | 6 retries per level; `strikes > 6` (the 7th failure) ends the level attempts and routes through Post-Level to Post-Game. `STRIKE_LIMIT=6` shared with the copy builder. |
+| Q-2 | Strike boundary vs. copy "עד 5 ניסיונות" | five total attempts per level; `strikes >= 5` (the fifth failure) ends the level attempts and routes through Post-Level to Post-Game. `MAX_ATTEMPTS_PER_LEVEL=5` shared with the copy builder. |
 | Q-3 | Win title text | **`ניצחת!`** (verbatim, R-8.5). |
 | Q-4 | Advance mechanism for pre-game and Post-Level | **Auto-advance after 3 s**, no user clicks. Pre-game: after the dog-walk-and-poop animation. Post-Level: timer→`RESULT_ACK` (both success and failure variants). Loading: on assets ready. |
 | Q-5 | Level selection on the Levels screen | Current level auto-marked **"אתה כאן"** but **no auto-redirect** — the player taps the selected level to proceed. |
@@ -126,7 +126,7 @@ All open questions have been resolved by the product owner and are encoded as co
 > 1. Read `features/game-flow/spec.md`, `design.md`, `plan.md`, and `tasks.md` in that order, plus the root `AGENTS.md`, `TECH_STACK.md`, `PROJECT_CONTEXT.md`.
 > 2. Start with Phase A (T-A1) and proceed in dependency order. Use the design review checklist to verify the resulting behavior.
 > 3. Do not start a phase before its dependencies (design/plan/tasks) and don't skip the proof tests (T-B5/T-B6/T-B7).
-> 4. Preserve all verbatim Hebrew strings (§3) exactly; derive `עד 6 פעמים` from `STRIKE_LIMIT`.
+> 4. Preserve all verbatim Hebrew strings (§3) exactly; derive `עד 5 ניסיונות` from `MAX_ATTEMPTS_PER_LEVEL`.
 > 5. After each task's verification passes, create a conventional commit scoped `game-flow`. Do not commit secrets; do not add runtime dependencies.
 > 6. On Phase F completion, run the full test suite and report which of AC-1…AC-14 pass. All resolved decisions (Q-1…Q-7) are already encoded — surface any new conflicts you hit instead of guessing.
 

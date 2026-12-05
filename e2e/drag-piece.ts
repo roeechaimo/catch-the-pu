@@ -20,9 +20,9 @@ export async function dragPiece(page: Page, piece: Locator, target: Locator | Po
   await page.mouse.up()
 }
 
-export async function dragPieceByTouch(page: Page, piece: Locator, target: Locator) {
+export async function dragPieceByTouch(page: Page, piece: Locator, target: Locator | Point) {
   const start = await centerOf(piece)
-  const end = await centerOf(target)
+  const end = 'x' in target ? target : await centerOf(target)
   const session = await page.context().newCDPSession(page)
 
   try {

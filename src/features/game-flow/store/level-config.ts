@@ -16,7 +16,7 @@ export interface LevelConfig {
   }
 }
 
-export const STRIKE_LIMIT = 6
+export const MAX_ATTEMPTS_PER_LEVEL = 5
 
 export const LEVELS: readonly LevelConfig[] = [
   { id: 1, timeLimitMs: 30_000, target: 8, completionCondition: { type: 'collectAll', target: 8 } },

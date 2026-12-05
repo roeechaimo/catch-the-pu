@@ -1,11 +1,11 @@
 import type { LevelId } from '../store/level-config'
-import { isFinalLevel, STRIKE_LIMIT } from '../store/level-config'
+import { isFinalLevel, MAX_ATTEMPTS_PER_LEVEL } from '../store/level-config'
 import type { Outcome } from './events'
 
 export { isFinalLevel }
 
-export function strikeLimitExceeded(strikes: number): boolean {
-  return strikes > STRIKE_LIMIT
+export function attemptLimitReached(strikes: number): boolean {
+  return strikes >= MAX_ATTEMPTS_PER_LEVEL
 }
 
 export function outcomeIs(outcome: Outcome, want: Outcome): boolean {
