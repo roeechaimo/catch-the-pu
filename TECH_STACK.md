@@ -30,3 +30,5 @@ The root route creates a vanilla Zustand store and provides it through React con
 [`vite.config.ts`](vite.config.ts) enables TanStack Start SPA mode. `npm run build` produces the static client files in `dist/client`. [`firebase.json`](firebase.json) serves that directory and rewrites unmatched paths to `/_shell.html` so the client router can reconcile the URL with session state.
 
 The app uses Firebase Hosting for static delivery. The Firebase client SDK is listed in `package.json` and has no imports in the game source. Session state lives in memory, and local gameplay requires no backend or database.
+
+`npm run preview` rebuilds the site and serves it with the Firebase Hosting emulator on port 5002. `npm run deploy` rebuilds and publishes Hosting to the `default` project alias in [`.firebaserc`](.firebaserc). Both use the pinned Firebase CLI version in `package.json`. See the [README](README.md#preview-and-deploy-on-firebase-hosting) for usage.

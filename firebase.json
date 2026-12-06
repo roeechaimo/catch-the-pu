@@ -8,5 +8,10 @@
         "destination": "/_shell.html"
       }
     ]
+  },
+  "emulators": {
+    "hosting": {
+      "port": 5002
+    }
   }
 }
