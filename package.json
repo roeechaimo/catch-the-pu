@@ -6,6 +6,9 @@
     "dev": "vite dev",
     "build": "vite build",
     "start": "vite preview",
+    "firebase": "npx --yes firebase-tools@15.38.1",
+    "preview": "npm run build && npm run firebase -- emulators:start --only hosting --project demo-catch-the-poo",
+    "deploy": "npm run build && npm run firebase -- deploy --only hosting --project default",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "playwright test"

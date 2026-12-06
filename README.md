@@ -42,7 +42,26 @@ npm run e2e
 - [`e2e/`](e2e/) contains browser tests for mobile and desktop layouts.
 - [`features/game-flow/`](features/game-flow/) contains the gameplay specification and design history.
 
-The production site is configured for static Firebase Hosting. See [TECH_STACK.md](TECH_STACK.md#build-and-hosting) for the build output and route fallback.
+## Preview and deploy on Firebase Hosting
+
+The scripts use a pinned Firebase CLI version. npm downloads it on first use.
+
+Build and serve the production site locally with the Firebase Hosting emulator.
+
+```sh
+npm run preview
+```
+
+Open [http://localhost:5002](http://localhost:5002). The emulator uses a demo project and works without signing in. After editing the game, stop the emulator with Ctrl+C and rerun the command to rebuild.
+
+To publish to the live `catch-the-poo` project, sign in with a Firebase account that has deploy access and run the deployment script. The script rebuilds the site and publishes Firebase Hosting only.
+
+```sh
+npm run firebase -- login
+npm run deploy
+```
+
+See [TECH_STACK.md](TECH_STACK.md#build-and-hosting) for the build output and route fallback.
 
 ## Contributing
 
